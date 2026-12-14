@@ -1,26 +1,22 @@
 package main
 
 import (
-	"flag"
-	"log"
-	"path/filepath"
+	"fmt"
+	"os"
 
-	"github.com/wirelesschipmunk/Portfolio/app/database"
+	tea "charm.land/bubbletea/v2"
+	"github.com/wirelesschipmunk/Portfolio/cli/model"
 )
 
 func main() {
-	dbPath := flag.String("db", database.DefaultPath(), "path to the SQLite database")
-	flag.Parse()
+	store, model := model.InitialModel()
 
-	store, err := database.OpenStore(*dbPath)
-	if err != nil {
-		log.Fatalf("open database: %v", err)
-	}
-	defer store.Close()
+	p := tea.NewProgram(model)
+	if _, err := p.Run(); err != nil {
+		fmt.Printf("Alas, there's been an error: %v", err)
 
-	abs, err := filepath.Abs(*dbPath)
-	if err != nil {
-		abs = *dbPath
+		store.Close()
+
+		os.Exit(1)
 	}
-	log.Printf("portfolio cli using database %s", abs)
 }
