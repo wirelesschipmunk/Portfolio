@@ -1,10 +1,12 @@
 package main
 
 import (
+	"flag"
 	"log"
 	"net/http"
+	"path/filepath"
 
-	// "github.com/wirelesschipmunk/Portfolio/app/database"
+	"github.com/wirelesschipmunk/Portfolio/app/database"
 	"github.com/wirelesschipmunk/Portfolio/app/templates"
 
 	g "maragu.dev/gomponents"
@@ -14,7 +16,20 @@ import (
 const title = "Isaac's Portfolio"
 
 func main() {
-	// store, err := database.OpenStore("data/portfolio.db")
+	dbPath := flag.String("db", database.DefaultPath(), "path to the SQLite database")
+	flag.Parse()
+
+	store, err := database.OpenStore(*dbPath)
+	if err != nil {
+		log.Fatalf("open database: %v", err)
+	}
+	defer store.Close()
+
+	abs, err := filepath.Abs(*dbPath)
+	if err != nil {
+		abs = *dbPath
+	}
+	log.Printf("database: %s", abs)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", gh.Adapt(index))

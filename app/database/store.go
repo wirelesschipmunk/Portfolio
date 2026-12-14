@@ -22,6 +22,32 @@ CREATE TABLE IF NOT EXISTS photos (
 );
 `
 
+// DefaultPath returns the path to the shared database in the repository root.
+// PORTFOLIO_DB overrides it. The repository root is found by walking up from
+// the working directory until a go.work file is seen, so the path is the same
+// whether a tool is started from the root, from app/, or from cli/.
+func DefaultPath() string {
+	if p := os.Getenv("PORTFOLIO_DB"); p != "" {
+		return p
+	}
+
+	dir, err := os.Getwd()
+	if err != nil {
+		return filepath.Join("data", "portfolio.db")
+	}
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "go.work")); err == nil {
+			return filepath.Join(dir, "data", "portfolio.db")
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			break
+		}
+		dir = parent
+	}
+	return filepath.Join("data", "portfolio.db")
+}
+
 func OpenStore(path string) (*Store, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, err
@@ -39,6 +65,10 @@ func OpenStore(path string) (*Store, error) {
 		return nil, err
 	}
 	return &Store{db: db}, nil
+}
+
+func (s *Store) Close() error {
+	return s.db.Close()
 }
 
 func (s *Store) GetPhoto(ctx context.Context, id int64) (*Photo, error) {
