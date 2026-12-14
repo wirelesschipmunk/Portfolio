@@ -4,8 +4,8 @@ import (
 	"log"
 	"net/http"
 
-	// "github.com/wirelesschipmunk/Portfolio/database"
-	"github.com/wirelesschipmunk/Portfolio/templates"
+	// "github.com/wirelesschipmunk/Portfolio/app/database"
+	"github.com/wirelesschipmunk/Portfolio/app/templates"
 
 	g "maragu.dev/gomponents"
 	gh "maragu.dev/gomponents/http"

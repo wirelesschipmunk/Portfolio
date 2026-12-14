@@ -1,4 +1,4 @@
-module github.com/wirelesschipmunk/Portfolio
+module github.com/wirelesschipmunk/Portfolio/app
 
 go 1.27.4
 
