@@ -17,6 +17,7 @@ const schema = `
 CREATE TABLE IF NOT EXISTS photos (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     title      TEXT    NOT NULL,
+    album      TEXT    NOT NULL DEFAULT '',
     filename   TEXT    NOT NULL UNIQUE,
     created_at INTEGER NOT NULL
 );
@@ -76,8 +77,8 @@ func (s *Store) GetPhoto(ctx context.Context, id int64) (*Photo, error) {
 	var ts int64
 
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, title, filename, created_at FROM photos WHERE id = ?`, id).
-		Scan(&p.ID, &p.Title, &p.Filename, &ts)
+		`SELECT id, title, album, filename, created_at FROM photos WHERE id = ?`, id).
+		Scan(&p.ID, &p.Title, &p.Album, &p.Filename, &ts)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil // not found: not an error, just nothing
@@ -85,6 +86,29 @@ func (s *Store) GetPhoto(ctx context.Context, id int64) (*Photo, error) {
 	if err != nil {
 		return nil, err
 	}
+	p.CreatedAt = time.Unix(ts, 0)
+	return &p, nil
+}
+
+
+// AddPhoto inserts p and returns it with ID and CreatedAt filled in.
+// Filename must be unique; a duplicate returns the underlying SQLite error.
+func (s *Store) AddPhoto(ctx context.Context, p Photo) (*Photo, error) {
+	if p.CreatedAt.IsZero() {
+		p.CreatedAt = time.Now()
+	}
+
+	var ts int64
+	err := s.db.QueryRowContext(ctx,
+		`INSERT INTO photos (title, album, filename, created_at)
+		 VALUES (?, ?, ?, ?)
+		 RETURNING id, created_at`,
+		p.Title, p.Album, p.Filename, p.CreatedAt.Unix()).
+		Scan(&p.ID, &ts)
+	if err != nil {
+		return nil, err
+	}
+
 	p.CreatedAt = time.Unix(ts, 0)
 	return &p, nil
 }
