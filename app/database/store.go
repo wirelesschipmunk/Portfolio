@@ -23,10 +23,6 @@ CREATE TABLE IF NOT EXISTS photos (
 );
 `
 
-// DefaultPath returns the path to the shared database in the repository root.
-// PORTFOLIO_DB overrides it. The repository root is found by walking up from
-// the working directory until a go.work file is seen, so the path is the same
-// whether a tool is started from the root, from app/, or from cli/.
 func DefaultPath() string {
 	if p := os.Getenv("PORTFOLIO_DB"); p != "" {
 		return p
@@ -61,7 +57,7 @@ func OpenStore(path string) (*Store, error) {
 	}
 	db.SetMaxOpenConns(1)
 
-	if _, err := db.Exec(schema); err != nil { // first Exec creates the file
+	if _, err := db.Exec(schema); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -81,7 +77,7 @@ func (s *Store) GetPhoto(ctx context.Context, id int64) (*Photo, error) {
 		Scan(&p.ID, &p.Title, &p.Album, &p.Filename, &ts)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil // not found: not an error, just nothing
+		return nil, nil
 	}
 	if err != nil {
 		return nil, err
@@ -91,8 +87,6 @@ func (s *Store) GetPhoto(ctx context.Context, id int64) (*Photo, error) {
 }
 
 
-// AddPhoto inserts p and returns it with ID and CreatedAt filled in.
-// Filename must be unique; a duplicate returns the underlying SQLite error.
 func (s *Store) AddPhoto(ctx context.Context, p Photo) (*Photo, error) {
 	if p.CreatedAt.IsZero() {
 		p.CreatedAt = time.Now()

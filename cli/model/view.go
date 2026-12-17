@@ -2,6 +2,7 @@ package model
 
 import (
 	"strconv"
+	"strings"
 
 	"charm.land/bubbles/v2/table"
 	"charm.land/bubbles/v2/textinput"
@@ -71,6 +72,38 @@ func (m model) AddPhotoView() tea.View {
 	}
 
 	return v
+}
+
+func layoutContent(content string, width, height int) (string, int, int) {
+	lines := strings.Split(content, "\n")
+
+	contentWidth := 0
+	for _, line := range lines {
+		contentWidth = max(contentWidth, lipgloss.Width(line))
+	}
+
+	offsetX, offsetY := 0, 0
+	if contentWidth < width {
+		offsetX = (width - contentWidth) / 2
+	}
+	if len(lines) < height {
+		offsetY = (height - len(lines)) / 2
+	}
+
+	if offsetX == 0 && offsetY == 0 {
+		return content, 0, 0
+	}
+
+	pad := strings.Repeat(" ", offsetX)
+	rows := make([]string, 0, len(lines)+offsetY)
+	for range offsetY {
+		rows = append(rows, "")
+	}
+	for _, line := range lines {
+		rows = append(rows, pad+line)
+	}
+
+	return strings.Join(rows, "\n"), offsetX, offsetY
 }
 
 func getTitleTextarea() (textinput.Model) {

@@ -75,7 +75,6 @@ func InitialModel() (*database.Store, *model) {
 }
 
 func (m model) Init() tea.Cmd {
-	// Just return `nil`, which means "no I/O right now, please."
 	return nil
 }
 
@@ -132,8 +131,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmd = tea.Batch(cmd, c)
 	}
 
-	// In the table view keys scroll the viewport; in the add photo view keys
-	// belong to the text inputs (and up/down switch focus).
 	if _, isKey := msg.(tea.KeyPressMsg); !isKey || m.state == tableView {
 		var vc tea.Cmd
 		m.viewport, vc = m.viewport.Update(msg)
@@ -159,27 +156,28 @@ func (m model) contentView() tea.View {
 }
 
 func (m *model) syncViewport() {
-	m.viewport.SetContent(m.contentView().Content)
-	m.ensureCursorVisible()
+	content, offsetX, offsetY := layoutContent(m.contentView().Content, m.viewport.Width(), m.viewport.Height())
+	m.viewport.SetContent(content)
+	m.ensureCursorVisible(offsetX, offsetY)
 }
 
-// ensureCursorVisible scrolls the viewport so the focused text input's cursor
-// stays on screen, which matters when the terminal is smaller than the view.
-func (m *model) ensureCursorVisible() {
+func (m *model) ensureCursorVisible(offsetX, offsetY int) {
 	c := m.contentView().Cursor
 	if c == nil {
 		return
 	}
-	m.viewport.EnsureVisible(c.Y, c.X, c.X)
+	m.viewport.EnsureVisible(c.Y+offsetY, c.X+offsetX, c.X+offsetX)
 }
 
 func (m model) View() tea.View {
 	content := m.contentView()
+	_, offsetX, offsetY := layoutContent(content.Content, m.viewport.Width(), m.viewport.Height())
 	v := tea.NewView(m.viewport.View())
+	v.AltScreen = true
 
 	if c := content.Cursor; c != nil {
-		c.Y -= m.viewport.YOffset()
-		c.X -= m.viewport.XOffset()
+		c.X += offsetX - m.viewport.XOffset()
+		c.Y += offsetY - m.viewport.YOffset()
 		if c.Y >= 0 && c.Y < m.viewport.Height() && c.X >= 0 && c.X < m.viewport.Width() {
 			v.Cursor = c
 		}

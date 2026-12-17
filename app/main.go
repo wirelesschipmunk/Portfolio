@@ -39,7 +39,6 @@ func main() {
 	log.Fatal(http.ListenAndServe(":8080", mux))
 }
 
-// index renders the main page.
 func index(w http.ResponseWriter, r *http.Request) (g.Node, error) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	return templates.Home(title), nil

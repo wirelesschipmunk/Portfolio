@@ -25,7 +25,6 @@ func addPhotoCmd(store *database.Store, p database.Photo) tea.Cmd {
 	}
 }
 
-// focusTextarea focuses the given text input and blurs the others.
 func (m *model) focusTextarea(t textAreaType) tea.Cmd {
 	var cmd tea.Cmd
 	for i := range m.addPhotoTextareas {
@@ -38,7 +37,6 @@ func (m *model) focusTextarea(t textAreaType) tea.Cmd {
 	return cmd
 }
 
-// focusedTextarea returns the currently focused text input, if any.
 func (m *model) focusedTextarea() (textAreaType, bool) {
 	for i := range m.addPhotoTextareas {
 		if m.addPhotoTextareas[i].Focused() {
@@ -56,7 +54,6 @@ func (m *model) focusPrevious() tea.Cmd {
 	return m.moveFocus(-1)
 }
 
-// moveFocus moves focus by delta text inputs, wrapping around at either end.
 func (m *model) moveFocus(delta int) tea.Cmd {
 	n := len(m.addPhotoTextareas)
 	if m.state != addPhotoView || n == 0 {

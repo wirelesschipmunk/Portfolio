@@ -5,7 +5,6 @@ import (
 	h "maragu.dev/gomponents/html"
 )
 
-// page builds the shared HTML shell for the site.
 func Home(title string) g.Node {
 	return h.Doctype(
 		h.HTML(
