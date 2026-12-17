@@ -33,18 +33,26 @@ func (m model) PhotoTableView() table.Model {
 	return t
 }
 
+var titles = []string{
+	"Title",
+	"Album",
+}
+
 func (m model) AddPhotoView() tea.View {
-	rows := []string{m.titleHeaderView()}
+	rows := []string{}
 	cursorY := make([]int, len(m.addPhotoTextareas))
 
-	y := lipgloss.Height(m.titleHeaderView())
+	y := lipgloss.Height(titles[0])
 	for i := range m.addPhotoTextareas {
-		row := m.addPhotoTextareas[i].View()
+		if (i < len(titles)) {
+			rows = append(rows, titles[i])
+		}
+
+		row := m.addPhotoTextareas[i].View() + "\n"
 		rows = append(rows, row)
 		cursorY[i] = y
-		y += lipgloss.Height(row)
+		y += lipgloss.Height(row) +1
 	}
-	rows = append(rows, m.footerView())
 
 	v := tea.NewView(lipgloss.JoinVertical(lipgloss.Top, rows...))
 
@@ -64,10 +72,6 @@ func (m model) AddPhotoView() tea.View {
 
 	return v
 }
-
-func (m model) titleHeaderView() string { return "Title\n" }
-
-func (m model) footerView() string { return "\n(esc to quit)" }
 
 func getTitleTextarea() (textinput.Model) {
 	ti := textinput.New()
