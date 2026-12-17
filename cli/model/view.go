@@ -34,15 +34,35 @@ func (m model) PhotoTableView() table.Model {
 }
 
 func (m model) AddPhotoView() tea.View {
-	var titleCursor *tea.Cursor
-	if !m.titleTextarea.VirtualCursor() {
-		titleCursor = m.titleTextarea.Cursor()
-		titleCursor.Y += lipgloss.Height(m.titleHeaderView())
+	rows := []string{m.titleHeaderView()}
+	cursorY := make([]int, len(m.addPhotoTextareas))
+
+	y := lipgloss.Height(m.titleHeaderView())
+	for i := range m.addPhotoTextareas {
+		row := m.addPhotoTextareas[i].View()
+		rows = append(rows, row)
+		cursorY[i] = y
+		y += lipgloss.Height(row)
+	}
+	rows = append(rows, m.footerView())
+
+	v := tea.NewView(lipgloss.JoinVertical(lipgloss.Top, rows...))
+
+	for i := range m.addPhotoTextareas {
+		ti := m.addPhotoTextareas[i]
+		if ti.VirtualCursor() {
+			continue
+		}
+		c := ti.Cursor()
+		if c == nil {
+			continue
+		}
+		c.Y += cursorY[i]
+		v.Cursor = c
+		break
 	}
 
-	str := lipgloss.JoinVertical(lipgloss.Top, m.titleHeaderView(), m.titleTextarea.View(), m.footerView())
-
-	return tea.NewView(str)
+	return v
 }
 
 func (m model) titleHeaderView() string { return "Title\n" }

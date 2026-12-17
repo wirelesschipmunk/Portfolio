@@ -17,13 +17,19 @@ const (
     addPhotoView
 )
 
+type textAreaType int
+
+const (
+	titleTextarea textAreaType = iota
+	albumTextarea
+)
+
 type model struct {
 	store *database.Store
 	photos []database.Photo
 	selectedPhoto *database.Photo
 
-	titleTextarea textinput.Model
-	albumTextarea textinput.Model
+	addPhotoTextareas []textinput.Model
 
 	state state
 
@@ -45,11 +51,15 @@ func InitialModel() (*database.Store, *model) {
 	}
 	log.Printf("portfolio cli using database %s", abs)
 
+	textareas := make([]textinput.Model, 2)
+
+	textareas[titleTextarea] = getTitleTextarea()
+	textareas[albumTextarea] = getAlbumTextarea()
+
 	return store, &model{
 		store, make([]database.Photo, 0), nil,
-
-		getTitleTextarea(),
-		getAlbumTextarea(),
+		
+		textareas,
 
 		tableView,
 		databaseErrMsg{nil},
@@ -74,16 +84,25 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch msg.String() {
 
 		case "a":
-			m.state = addPhotoView	
-			return m, m.titleTextarea.Focus()
+			m.state = addPhotoView
+			return m, m.focusTextarea(titleTextarea)
+		
+		case "tab", "down":
+			return m, m.focusNext()
+
+		case "shift+tab", "up":
+			return m, m.focusPrevious()
 
 		case "ctrl+c", "q":
 			return m, tea.Quit
 		}
 	}
 
-	m.titleTextarea, cmd = m.titleTextarea.Update(msg)
-	m.albumTextarea, cmd = m.albumTextarea.Update(msg)
+	for i := range m.addPhotoTextareas {
+		var c tea.Cmd
+		m.addPhotoTextareas[i], c = m.addPhotoTextareas[i].Update(msg)
+		cmd = tea.Batch(cmd, c)
+	}
 	return m, cmd
 }
 
