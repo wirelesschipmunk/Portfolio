@@ -1,7 +1,6 @@
 package model
 
 import (
-	"strconv"
 	"strings"
 
 	"charm.land/bubbles/v2/table"
@@ -10,7 +9,7 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-func (m model) PhotoTableView() table.Model {
+func getEmptyPhotoTable() table.Model {
 	columns := []table.Column{
 		{Title: "ID", Width: 4},
 		{Title: "Title", Width: 10},
@@ -19,9 +18,9 @@ func (m model) PhotoTableView() table.Model {
 
 	rows := make([]table.Row, 0)
 	
-	for _, p := range m.photos {
-		rows = append(rows, table.Row{strconv.FormatInt(p.ID, 10), p.Title, p.Album})
-	}
+	// for _, p := range m.photos {
+	// 	rows = append(rows, table.Row{strconv.FormatInt(p.ID, 10), p.Title, p.Album})
+	// }
 
 	t := table.New(
 		table.WithColumns(columns),

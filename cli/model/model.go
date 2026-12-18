@@ -5,6 +5,7 @@ import (
 	"log"
 	"path/filepath"
 
+	"charm.land/bubbles/v2/table"
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
@@ -29,6 +30,8 @@ type model struct {
 	store *database.Store
 	photos []database.Photo
 	selectedPhoto *database.Photo
+
+	photoTable table.Model
 
 	addPhotoTextareas []textinput.Model
 
@@ -61,6 +64,8 @@ func InitialModel() (*database.Store, *model) {
 
 	m := &model{
 		store, make([]database.Photo, 0), nil,
+
+		getEmptyPhotoTable(),
 
 		textareas,
 
@@ -108,14 +113,24 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		case "tab", "down":
 			if m.state == addPhotoView {
-				cmd = m.focusNext()
+				cmd = m.focusNextTextarea()
 				m.syncViewport()
 				return m, cmd
 			}
 
 		case "shift+tab", "up":
 			if m.state == addPhotoView {
-				cmd = m.focusPrevious()
+				cmd = m.focusPreviousTextarea()
+				m.syncViewport()
+				return m, cmd
+			}
+
+		case "esc":
+			if m.state == addPhotoView {
+				m.clearAddPhotoTextareas()
+
+				m.state = tableView
+				m.photoTable.Focus()
 				m.syncViewport()
 				return m, cmd
 			}
@@ -144,9 +159,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m model) contentView() tea.View {
 	switch m.state {
 	case tableView:
-		table := m.PhotoTableView()
-
-		return tea.NewView(table.View())
+		return tea.NewView(m.photoTable.View())
 
 	case addPhotoView:
 		return m.AddPhotoView()
@@ -159,6 +172,12 @@ func (m *model) syncViewport() {
 	content, offsetX, offsetY := layoutContent(m.contentView().Content, m.viewport.Width(), m.viewport.Height())
 	m.viewport.SetContent(content)
 	m.ensureCursorVisible(offsetX, offsetY)
+}
+
+func (m *model) clearAddPhotoTextareas() {
+	for i := range m.addPhotoTextareas {
+		m.addPhotoTextareas[i].Reset()
+	}
 }
 
 func (m *model) ensureCursorVisible(offsetX, offsetY int) {

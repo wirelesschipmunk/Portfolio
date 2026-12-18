@@ -46,11 +46,11 @@ func (m *model) focusedTextarea() (textAreaType, bool) {
 	return 0, false
 }
 
-func (m *model) focusNext() tea.Cmd {
+func (m *model) focusNextTextarea() tea.Cmd {
 	return m.moveFocus(1)
 }
 
-func (m *model) focusPrevious() tea.Cmd {
+func (m *model) focusPreviousTextarea() tea.Cmd {
 	return m.moveFocus(-1)
 }
 
