@@ -106,3 +106,24 @@ func (s *Store) AddPhoto(ctx context.Context, p Photo) (*Photo, error) {
 	p.CreatedAt = time.Unix(ts, 0)
 	return &p, nil
 }
+
+func (s *Store) ListPhotos(ctx context.Context) ([]Photo, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT id, title, album, filename, created_at FROM photos ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var photos []Photo
+	for rows.Next() {
+		var p Photo
+		var ts int64
+		if err := rows.Scan(&p.ID, &p.Title, &p.Album, &p.Filename, &ts); err != nil {
+			return nil, err
+		}
+		p.CreatedAt = time.Unix(ts, 0)
+		photos = append(photos, p)
+	}
+	return photos, rows.Err()
+}

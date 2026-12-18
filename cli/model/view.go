@@ -1,26 +1,24 @@
 package model
 
 import (
+	"strconv"
 	"strings"
 
 	"charm.land/bubbles/v2/table"
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/wirelesschipmunk/Portfolio/app/database"
 )
 
 func getEmptyPhotoTable() table.Model {
 	columns := []table.Column{
 		{Title: "ID", Width: 4},
-		{Title: "Title", Width: 10},
-		{Title: "Album", Width: 10},
+		{Title: "Title", Width: 40},
+		{Title: "Album", Width: 40},
 	}
 
 	rows := make([]table.Row, 0)
-	
-	// for _, p := range m.photos {
-	// 	rows = append(rows, table.Row{strconv.FormatInt(p.ID, 10), p.Title, p.Album})
-	// }
 
 	t := table.New(
 		table.WithColumns(columns),
@@ -29,6 +27,8 @@ func getEmptyPhotoTable() table.Model {
 		table.WithHeight(7),
 		table.WithWidth(42),
 	)
+
+	t.SetRows([]table.Row{{"", "no photos yet :(", ""}})
 
 	return t
 }
@@ -71,6 +71,15 @@ func (m model) AddPhotoView() tea.View {
 	}
 
 	return v
+}
+
+func getPhotoRows(photos []database.Photo) []table.Row {
+	rows := make([]table.Row, 0)
+	for _, p := range photos {
+		rows = append(rows, table.Row{strconv.FormatInt(p.ID, 10), p.Title, p.Album})
+	}
+
+	return rows
 }
 
 func layoutContent(content string, width, height int) (string, int, int) {

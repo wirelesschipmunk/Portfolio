@@ -12,6 +12,7 @@ type photoAddedMsg struct {
 }
 
 type databaseErrMsg struct{ err error }
+type photosLoadedMsg struct{ photos []database.Photo }
 
 func addPhotoCmd(store *database.Store, p database.Photo) tea.Cmd {
 	return func() tea.Msg {
@@ -22,6 +23,16 @@ func addPhotoCmd(store *database.Store, p database.Photo) tea.Cmd {
 		}
 
 		return photoAddedMsg{ photo }
+	}
+}
+
+func loadPhotosCmd(store *database.Store) tea.Cmd {
+	return func() tea.Msg {
+		photos, err := store.ListPhotos(context.Background())
+		if err != nil {
+			return databaseErrMsg{err}
+		}
+		return photosLoadedMsg{photos}
 	}
 }
 

@@ -80,7 +80,7 @@ func InitialModel() (*database.Store, *model) {
 }
 
 func (m model) Init() tea.Cmd {
-	return nil
+	return loadPhotosCmd(m.store)
 }
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -94,11 +94,19 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.viewport.SetYOffset(m.viewport.YOffset())
 		m.viewport.SetXOffset(m.viewport.XOffset())
 		m.syncViewport()
-		return m, nil
+		return m, cmd
+
+	case photosLoadedMsg:
+		if (len(msg.photos) < 1) {
+			m.photoTable.SetRows([]table.Row{{"", "no photos yet :(", ""}})
+			return m, cmd
+		}
+		m.photoTable.SetRows(getPhotoRows(msg.photos))
+		return m, cmd
 
 	case databaseErrMsg:
 		m.databaseErr = msg
-		return m, nil
+		return m, cmd
 
 	case tea.KeyPressMsg:
 		switch msg.String() {
