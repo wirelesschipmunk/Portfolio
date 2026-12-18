@@ -9,6 +9,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/wirelesschipmunk/Portfolio/app/database"
 )
 
@@ -18,6 +19,8 @@ const (
 	tableView state = iota
 	addPhotoView
 )
+
+const maxDatabaseErrors = 3
 
 type textAreaType int
 
@@ -39,7 +42,7 @@ type model struct {
 
 	state state
 
-	databaseErr databaseErrMsg
+	databaseErrLog []databaseErrMsg
 }
 
 func InitialModel() (*database.Store, *model) {
@@ -72,7 +75,7 @@ func InitialModel() (*database.Store, *model) {
 		viewport.New(viewport.WithWidth(80), viewport.WithHeight(24)),
 
 		tableView,
-		databaseErrMsg{nil},
+		make([]databaseErrMsg, 0),
 	}
 	m.setPhotoRows(m.photos)
 	m.syncViewport()
@@ -110,7 +113,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case databaseErrMsg:
-		m.databaseErr = msg
+		m.databaseErrLog = append(m.databaseErrLog, msg)
+		if len(m.databaseErrLog) > maxDatabaseErrors {
+			m.databaseErrLog = m.databaseErrLog[len(m.databaseErrLog)-maxDatabaseErrors:]
+		}
 		m.syncViewport()
 		return m, cmd
 
@@ -185,7 +191,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m model) contentView() tea.View {
 	switch m.state {
 	case tableView:
-		return tea.NewView(m.photoTable.View())
+		return tea.NewView(lipgloss.JoinVertical(lipgloss.Left, m.photoTable.View(), m.databaseErrorLogView()))
 
 	case addPhotoView:
 		return m.AddPhotoView()

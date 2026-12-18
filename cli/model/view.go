@@ -10,6 +10,10 @@ import (
 	"github.com/wirelesschipmunk/Portfolio/app/database"
 )
 
+var (
+	errorStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("196"))
+)
+
 var noPhotosRow = table.Row{"", "no photos yet :(", ""}
 
 func getPhotoTable() table.Model {
@@ -131,4 +135,20 @@ func getAlbumTextarea() textinput.Model {
 	ti.SetWidth(20)
 
 	return ti
+}
+
+func (m model) databaseErrorLogView() string {
+	if len(m.databaseErrLog) == 0 {
+		return ""
+	}
+
+	lines := make([]string, 0, len(m.databaseErrLog))
+	for _, entry := range m.databaseErrLog {
+		if entry.err == nil {
+			continue
+		}
+		lines = append(lines, entry.err.Error())
+	}
+
+	return errorStyle.Render(strings.Join(lines, "\n"))
 }
