@@ -1,7 +1,6 @@
 package model
 
 import (
-	"strconv"
 	"strings"
 
 	"charm.land/bubbles/v2/table"
@@ -15,9 +14,9 @@ var noPhotosRow = table.Row{"", "no photos yet :(", ""}
 
 func getPhotoTable() table.Model {
 	columns := []table.Column{
-		{Title: "ID", Width: 4},
-		{Title: "Title", Width: 40},
-		{Title: "Album", Width: 40},
+		{Title: "Filename", Width: 40},
+		{Title: "Name", Width: 20},
+		{Title: "Album", Width: 20},
 	}
 
 	width := 0
@@ -76,7 +75,7 @@ func (m model) AddPhotoView() tea.View {
 func getPhotoRows(photos []database.Photo) []table.Row {
 	rows := make([]table.Row, 0)
 	for _, p := range photos {
-		rows = append(rows, table.Row{strconv.FormatInt(p.ID, 10), p.Title, p.Album})
+		rows = append(rows, table.Row{p.Filename, p.Title, p.Album})
 	}
 
 	return rows

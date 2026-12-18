@@ -14,14 +14,17 @@ type photoAddedMsg struct {
 type databaseErrMsg struct{ err error }
 type photosLoadedMsg struct{ photos []database.Photo }
 
-func addPhotoCmd(store *database.Store, p database.Photo) tea.Cmd {
+func addPhotoCmd(store *database.Store, path string, title string, album string) tea.Cmd {
 	return func() tea.Msg {
+		p := database.Photo{
+			Title:    title,
+			Album:    album,
+			Filename: path,
+		}
 		photo, err := store.AddPhoto(context.Background(), p)
-
 		if err != nil {
 			return databaseErrMsg{err}
 		}
-
 		return photoAddedMsg{photo}
 	}
 }

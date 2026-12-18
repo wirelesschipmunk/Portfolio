@@ -100,10 +100,18 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case photosLoadedMsg:
 		m.photos = msg.photos
 		m.setPhotoRows(msg.photos)
+		m.syncViewport()
 		return m, cmd
+
+	case photoAddedMsg:
+		m.photos = append(m.photos, *msg.photo)
+		m.setPhotoRows(m.photos)
+		m.syncViewport()
+		return m, nil
 
 	case databaseErrMsg:
 		m.databaseErr = msg
+		m.syncViewport()
 		return m, cmd
 
 	case tea.KeyPressMsg:
@@ -113,6 +121,18 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.state == tableView {
 				m.state = addPhotoView
 				cmd = m.focusTextarea(titleTextarea)
+				m.syncViewport()
+				return m, cmd
+			}
+
+		case "enter":
+			if m.state == addPhotoView {
+				cmd = addPhotoCmd(m.store, "sunset.jpg", m.addPhotoTextareas[0].Value(), m.addPhotoTextareas[1].Value())
+
+				m.clearAddPhotoTextareas()
+
+				m.state = tableView
+				m.photoTable.Focus()
 				m.syncViewport()
 				return m, cmd
 			}
