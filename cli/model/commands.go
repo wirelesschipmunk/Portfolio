@@ -17,12 +17,12 @@ type photosLoadedMsg struct{ photos []database.Photo }
 func addPhotoCmd(store *database.Store, p database.Photo) tea.Cmd {
 	return func() tea.Msg {
 		photo, err := store.AddPhoto(context.Background(), p)
-		
+
 		if err != nil {
-			return databaseErrMsg{ err }
+			return databaseErrMsg{err}
 		}
 
-		return photoAddedMsg{ photo }
+		return photoAddedMsg{photo}
 	}
 }
 

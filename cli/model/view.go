@@ -44,14 +44,14 @@ func (m model) AddPhotoView() tea.View {
 
 	y := lipgloss.Height(titles[0])
 	for i := range m.addPhotoTextareas {
-		if (i < len(titles)) {
+		if i < len(titles) {
 			rows = append(rows, titles[i])
 		}
 
 		row := m.addPhotoTextareas[i].View() + "\n"
 		rows = append(rows, row)
 		cursorY[i] = y
-		y += lipgloss.Height(row) +1
+		y += lipgloss.Height(row) + 1
 	}
 
 	v := tea.NewView(lipgloss.JoinVertical(lipgloss.Top, rows...))
@@ -114,7 +114,7 @@ func layoutContent(content string, width, height int) (string, int, int) {
 	return strings.Join(rows, "\n"), offsetX, offsetY
 }
 
-func getTitleTextarea() (textinput.Model) {
+func getTitleTextarea() textinput.Model {
 	ti := textinput.New()
 	ti.Placeholder = "eg. cafe at dawn"
 	ti.SetVirtualCursor(false)
@@ -124,7 +124,7 @@ func getTitleTextarea() (textinput.Model) {
 	return ti
 }
 
-func getAlbumTextarea() (textinput.Model) {
+func getAlbumTextarea() textinput.Model {
 	ti := textinput.New()
 	ti.Placeholder = "eg. city"
 	ti.SetVirtualCursor(false)

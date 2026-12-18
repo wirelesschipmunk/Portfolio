@@ -86,7 +86,6 @@ func (s *Store) GetPhoto(ctx context.Context, id int64) (*Photo, error) {
 	return &p, nil
 }
 
-
 func (s *Store) AddPhoto(ctx context.Context, p Photo) (*Photo, error) {
 	if p.CreatedAt.IsZero() {
 		p.CreatedAt = time.Now()

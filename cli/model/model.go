@@ -15,8 +15,8 @@ import (
 type state int
 
 const (
-    tableView state = iota
-    addPhotoView
+	tableView state = iota
+	addPhotoView
 )
 
 type textAreaType int
@@ -27,8 +27,8 @@ const (
 )
 
 type model struct {
-	store *database.Store
-	photos []database.Photo
+	store         *database.Store
+	photos        []database.Photo
 	selectedPhoto *database.Photo
 
 	photoTable table.Model
