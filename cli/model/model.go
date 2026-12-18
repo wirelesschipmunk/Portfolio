@@ -5,6 +5,8 @@ import (
 	"log"
 	"path/filepath"
 
+	"charm.land/bubbles/v2/help"
+	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/table"
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
@@ -20,7 +22,10 @@ const (
 	addPhotoView
 )
 
-const maxDatabaseErrors = 3
+const (
+	maxDatabaseErrors = 3
+	helpBarHeight     = 1
+)
 
 type textAreaType int
 
@@ -39,6 +44,8 @@ type model struct {
 	addPhotoTextareas []textinput.Model
 
 	viewport viewport.Model
+
+	help help.Model
 
 	state state
 
@@ -74,6 +81,8 @@ func InitialModel() (*database.Store, *model) {
 
 		viewport.New(viewport.WithWidth(80), viewport.WithHeight(24)),
 
+		help.New(),
+
 		tableView,
 		make([]databaseErrMsg, 0),
 	}
@@ -94,7 +103,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.WindowSizeMsg:
 		m.viewport.SetWidth(msg.Width)
-		m.viewport.SetHeight(msg.Height)
+		m.viewport.SetHeight(max(msg.Height-helpBarHeight, 1))
+		m.help.SetWidth(msg.Width)
 		m.viewport.SetYOffset(m.viewport.YOffset())
 		m.viewport.SetXOffset(m.viewport.XOffset())
 		m.syncViewport()
@@ -121,9 +131,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 
 	case tea.KeyPressMsg:
-		switch msg.String() {
+		switch {
 
-		case "a":
+		case key.Matches(msg, defaultKeyMap.AddPhoto):
 			if m.state == tableView {
 				m.state = addPhotoView
 				cmd = m.focusTextarea(titleTextarea)
@@ -131,7 +141,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, cmd
 			}
 
-		case "enter":
+		case key.Matches(msg, defaultKeyMap.Submit):
 			if m.state == addPhotoView {
 				cmd = addPhotoCmd(m.store, "sunset.jpg", m.addPhotoTextareas[0].Value(), m.addPhotoTextareas[1].Value())
 
@@ -143,21 +153,21 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, cmd
 			}
 
-		case "tab", "down":
+		case key.Matches(msg, defaultKeyMap.NextField):
 			if m.state == addPhotoView {
 				cmd = m.focusNextTextarea()
 				m.syncViewport()
 				return m, cmd
 			}
 
-		case "shift+tab", "up":
+		case key.Matches(msg, defaultKeyMap.PrevField):
 			if m.state == addPhotoView {
 				cmd = m.focusPreviousTextarea()
 				m.syncViewport()
 				return m, cmd
 			}
 
-		case "esc":
+		case key.Matches(msg, defaultKeyMap.Cancel):
 			if m.state == addPhotoView {
 				m.clearAddPhotoTextareas()
 
@@ -167,7 +177,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, cmd
 			}
 
-		case "ctrl+c":
+		case key.Matches(msg, defaultKeyMap.Quit):
 			return m, tea.Quit
 		}
 	}
@@ -231,7 +241,8 @@ func (m *model) ensureCursorVisible(offsetX, offsetY int) {
 func (m model) View() tea.View {
 	content := m.contentView()
 	_, offsetX, offsetY := layoutContent(content.Content, m.viewport.Width(), m.viewport.Height())
-	v := tea.NewView(m.viewport.View())
+	helpBar := lipgloss.PlaceHorizontal(m.viewport.Width(), lipgloss.Center, m.help.View(m))
+	v := tea.NewView(lipgloss.JoinVertical(lipgloss.Left, m.viewport.View(), helpBar))
 	v.AltScreen = true
 
 	if c := content.Cursor; c != nil {
