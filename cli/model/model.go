@@ -65,7 +65,7 @@ func InitialModel() (*database.Store, *model) {
 	m := &model{
 		store, make([]database.Photo, 0), nil,
 
-		getEmptyPhotoTable(),
+		getPhotoTable(),
 
 		textareas,
 
@@ -74,6 +74,7 @@ func InitialModel() (*database.Store, *model) {
 		tableView,
 		databaseErrMsg{nil},
 	}
+	m.setPhotoRows(m.photos)
 	m.syncViewport()
 
 	return store, m
@@ -97,11 +98,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 
 	case photosLoadedMsg:
-		if (len(msg.photos) < 1) {
-			m.photoTable.SetRows([]table.Row{{"", "no photos yet :(", ""}})
-			return m, cmd
-		}
-		m.photoTable.SetRows(getPhotoRows(msg.photos))
+		m.photos = msg.photos
+		m.setPhotoRows(msg.photos)
 		return m, cmd
 
 	case databaseErrMsg:
@@ -180,6 +178,14 @@ func (m *model) syncViewport() {
 	content, offsetX, offsetY := layoutContent(m.contentView().Content, m.viewport.Width(), m.viewport.Height())
 	m.viewport.SetContent(content)
 	m.ensureCursorVisible(offsetX, offsetY)
+}
+
+func (m *model) setPhotoRows(photos []database.Photo) {
+	if len(photos) == 0 {
+		m.photoTable.SetRows([]table.Row{noPhotosRow})
+		return
+	}
+	m.photoTable.SetRows(getPhotoRows(photos))
 }
 
 func (m *model) clearAddPhotoTextareas() {

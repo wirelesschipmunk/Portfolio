@@ -11,26 +11,26 @@ import (
 	"github.com/wirelesschipmunk/Portfolio/app/database"
 )
 
-func getEmptyPhotoTable() table.Model {
+var noPhotosRow = table.Row{"", "no photos yet :(", ""}
+
+func getPhotoTable() table.Model {
 	columns := []table.Column{
 		{Title: "ID", Width: 4},
 		{Title: "Title", Width: 40},
 		{Title: "Album", Width: 40},
 	}
 
-	rows := make([]table.Row, 0)
+	width := 0
+	for _, c := range columns {
+		width += c.Width + 2 // cell horizontal padding
+	}
 
-	t := table.New(
+	return table.New(
 		table.WithColumns(columns),
-		table.WithRows(rows),
 		table.WithFocused(true),
 		table.WithHeight(7),
-		table.WithWidth(42),
+		table.WithWidth(width),
 	)
-
-	t.SetRows([]table.Row{{"", "no photos yet :(", ""}})
-
-	return t
 }
 
 var titles = []string{
