@@ -301,10 +301,17 @@ func (m model) filepickerHeight() int {
 
 func getFilepicker() filepicker.Model {
 	fp := filepicker.New()
+
 	fp.AutoHeight = false
 	fp.SetHeight(maxFilepickerHeight)
+
 	fp.KeyMap = defaultKeyMap.Filepicker.bubblesKeyMap()
+
 	fp.AllowedTypes = []string{".jpg", ".jpeg", ".png", ".webp"}
+
+	fp.ShowPermissions = false
+	fp.ShowSize = false
+
 	if home, err := os.UserHomeDir(); err == nil {
 		fp.CurrentDirectory = home
 	}
