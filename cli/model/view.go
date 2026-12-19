@@ -11,7 +11,9 @@ import (
 )
 
 var (
-	errorStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("196"))
+	errorStyle           = lipgloss.NewStyle().Foreground(lipgloss.Color("196"))
+	focusedBorderStyle   = lipgloss.NewStyle().Border(lipgloss.RoundedBorder(), true).BorderForeground(Mauve).Padding(1)
+	unfocusedBorderStyle = lipgloss.NewStyle().Border(lipgloss.RoundedBorder(), true).BorderForeground(Overlay0).Padding(1)
 )
 
 var noPhotosRow = table.Row{"", "no photos yet :(", ""}
@@ -45,6 +47,8 @@ var titles = []string{
 func (m model) AddPhotoView() tea.View {
 	rows := []string{}
 	cursorY := make([]int, len(m.addPhotoTextareas))
+	borderInsetX := focusedBorderStyle.GetPaddingLeft() + focusedBorderStyle.GetBorderLeftSize()
+	borderInsetY := focusedBorderStyle.GetPaddingTop() + focusedBorderStyle.GetBorderTopSize()
 
 	y := lipgloss.Height(titles[0])
 	for i := range m.addPhotoTextareas {
@@ -52,9 +56,14 @@ func (m model) AddPhotoView() tea.View {
 			rows = append(rows, titles[i])
 		}
 
-		row := m.addPhotoTextareas[i].View() + "\n"
+		borderStyle := unfocusedBorderStyle
+		if m.addPhotoTextareas[i].Focused() {
+			borderStyle = focusedBorderStyle
+		}
+
+		row := borderStyle.Render(m.addPhotoTextareas[i].View()) + "\n"
 		rows = append(rows, row)
-		cursorY[i] = y
+		cursorY[i] = y + borderInsetY
 		y += lipgloss.Height(row) + 1
 	}
 
@@ -72,7 +81,11 @@ func (m model) AddPhotoView() tea.View {
 		rows = append(rows, errorStyle.Render(m.filepickerErr.Error()))
 	}
 
-	rows = append(rows, m.filepicker.View())
+	if m.filepickerFocused {
+		rows = append(rows, focusedBorderStyle.Render(m.filepicker.View()))
+	} else {
+		rows = append(rows, unfocusedBorderStyle.Render(m.filepicker.View()))
+	}
 
 	v := tea.NewView(lipgloss.JoinVertical(lipgloss.Top, rows...))
 
@@ -85,6 +98,7 @@ func (m model) AddPhotoView() tea.View {
 		if c == nil {
 			continue
 		}
+		c.X += borderInsetX
 		c.Y += cursorY[i]
 		v.Cursor = c
 		break

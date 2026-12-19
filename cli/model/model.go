@@ -252,7 +252,11 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m model) contentView() tea.View {
 	switch m.state {
 	case tableView:
-		return tea.NewView(lipgloss.JoinVertical(lipgloss.Left, m.photoTable.View(), m.databaseErrorLogView()))
+		borderStyle := unfocusedBorderStyle
+		if m.photoTable.Focused() {
+			borderStyle = focusedBorderStyle
+		}
+		return tea.NewView(lipgloss.JoinVertical(lipgloss.Left, borderStyle.Render(m.photoTable.View()), m.databaseErrorLogView()))
 
 	case addPhotoView:
 		return m.AddPhotoView()
