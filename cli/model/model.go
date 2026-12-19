@@ -210,6 +210,11 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 
+	// photo table
+	var tableCmd tea.Cmd
+	m.photoTable, tableCmd = m.photoTable.Update(msg)
+	cmd = tea.Batch(cmd, tableCmd)
+
 	_, isKey := msg.(tea.KeyPressMsg)
 
 	// textareas
