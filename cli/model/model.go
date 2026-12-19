@@ -80,10 +80,7 @@ func InitialModel() (*database.Store, *model) {
 	textareas[titleTextarea] = getTitleTextarea()
 	textareas[albumTextarea] = getAlbumTextarea()
 
-	filepicker := filepicker.New()
-
-	filepicker.AllowedTypes = []string{".jpg", ".jpeg", ".png", ".webp"}
-	filepicker.CurrentDirectory, _ = os.UserHomeDir()
+	filepicker := getFilepicker()
 
 	m := &model{
 		store, make([]database.Photo, 0), nil,
@@ -286,13 +283,19 @@ func (m *model) clearAddPhotoView() tea.Cmd {
 	m.filepickerErr = nil
 	m.filepickerFocused = false
 
-	height := m.filepicker.Height()
-	m.filepicker = filepicker.New()
-	if height > 0 {
-		m.filepicker.SetHeight(height)
-	}
+	m.filepicker = getFilepicker()
 
 	return m.filepicker.Init()
+}
+
+func getFilepicker() filepicker.Model {
+	fp := filepicker.New()
+	fp.KeyMap = defaultKeyMap.Filepicker.bubblesKeyMap()
+	fp.AllowedTypes = []string{".jpg", ".jpeg", ".png", ".webp"}
+	if home, err := os.UserHomeDir(); err == nil {
+		fp.CurrentDirectory = home
+	}
+	return fp
 }
 
 func (m *model) ensureCursorVisible(offsetX, offsetY int) {
