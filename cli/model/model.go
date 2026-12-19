@@ -26,8 +26,10 @@ const (
 )
 
 const (
-	maxDatabaseErrors = 3
-	helpBarHeight     = 1
+	maxDatabaseErrors      = 3
+	helpBarHeight          = 1
+	maxFilepickerHeight    = 10
+	filepickerChromeHeight = 9 // form fields, labels, selected file, and error row
 )
 
 type textAreaType int
@@ -120,6 +122,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.viewport.SetWidth(msg.Width)
 		m.viewport.SetHeight(max(msg.Height-helpBarHeight, 1))
 		m.help.SetWidth(msg.Width)
+		m.filepicker.SetHeight(m.filepickerHeight())
+		var fc tea.Cmd
+		m.filepicker, fc = m.filepicker.Update(msg)
+		cmd = tea.Batch(cmd, fc)
 		m.viewport.SetYOffset(m.viewport.YOffset())
 		m.viewport.SetXOffset(m.viewport.XOffset())
 		m.syncViewport()
@@ -284,12 +290,19 @@ func (m *model) clearAddPhotoView() tea.Cmd {
 	m.filepickerFocused = false
 
 	m.filepicker = getFilepicker()
+	m.filepicker.SetHeight(m.filepickerHeight())
 
 	return m.filepicker.Init()
 }
 
+func (m model) filepickerHeight() int {
+	return max(1, min(maxFilepickerHeight, m.viewport.Height()-filepickerChromeHeight))
+}
+
 func getFilepicker() filepicker.Model {
 	fp := filepicker.New()
+	fp.AutoHeight = false
+	fp.SetHeight(maxFilepickerHeight)
 	fp.KeyMap = defaultKeyMap.Filepicker.bubblesKeyMap()
 	fp.AllowedTypes = []string{".jpg", ".jpeg", ".png", ".webp"}
 	if home, err := os.UserHomeDir(); err == nil {
