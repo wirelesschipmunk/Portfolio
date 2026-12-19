@@ -1,10 +1,13 @@
 package model
 
 import (
+	"errors"
 	"flag"
 	"log"
+	"os"
 	"path/filepath"
 
+	"charm.land/bubbles/v2/filepicker"
 	"charm.land/bubbles/v2/help"
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/table"
@@ -41,6 +44,11 @@ type model struct {
 
 	photoTable table.Model
 
+	filepicker        filepicker.Model
+	selectedFile      string
+	filepickerErr     error
+	filepickerFocused bool
+
 	addPhotoTextareas []textinput.Model
 
 	viewport viewport.Model
@@ -72,10 +80,20 @@ func InitialModel() (*database.Store, *model) {
 	textareas[titleTextarea] = getTitleTextarea()
 	textareas[albumTextarea] = getAlbumTextarea()
 
+	filepicker := filepicker.New()
+
+	filepicker.AllowedTypes = []string{".jpg", ".jpeg", ".png", ".webp"}
+	filepicker.CurrentDirectory, _ = os.UserHomeDir()
+
 	m := &model{
 		store, make([]database.Photo, 0), nil,
 
 		getPhotoTable(),
+
+		filepicker,
+		"",
+		nil,
+		false,
 
 		textareas,
 
@@ -93,7 +111,7 @@ func InitialModel() (*database.Store, *model) {
 }
 
 func (m model) Init() tea.Cmd {
-	return loadPhotosCmd(m.store)
+	return tea.Batch(loadPhotosCmd(m.store), m.filepicker.Init())
 }
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -142,10 +160,17 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 		case key.Matches(msg, defaultKeyMap.Submit):
-			if m.state == addPhotoView {
-				cmd = addPhotoCmd(m.store, "sunset.jpg", m.addPhotoTextareas[0].Value(), m.addPhotoTextareas[1].Value())
+			if m.state == addPhotoView && !m.filepickerFocused {
+				if m.selectedFile == "" {
+					m.filepickerErr = errors.New("select a file.")
+					m.syncViewport()
+					return m, cmd
+				}
 
-				m.clearAddPhotoTextareas()
+				cmd = tea.Batch(
+					addPhotoCmd(m.store, m.selectedFile, m.addPhotoTextareas[0].Value(), m.addPhotoTextareas[1].Value()),
+					m.clearAddPhotoView(),
+				)
 
 				m.state = tableView
 				m.photoTable.Focus()
@@ -169,7 +194,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		case key.Matches(msg, defaultKeyMap.Cancel):
 			if m.state == addPhotoView {
-				m.clearAddPhotoTextareas()
+				cmd = m.clearAddPhotoView()
 
 				m.state = tableView
 				m.photoTable.Focus()
@@ -182,16 +207,39 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 
-	for i := range m.addPhotoTextareas {
-		var c tea.Cmd
-		m.addPhotoTextareas[i], c = m.addPhotoTextareas[i].Update(msg)
-		cmd = tea.Batch(cmd, c)
+	_, isKey := msg.(tea.KeyPressMsg)
+
+	// textareas
+	if m.state == addPhotoView && !m.filepickerFocused {
+		for i := range m.addPhotoTextareas {
+			var c tea.Cmd
+			m.addPhotoTextareas[i], c = m.addPhotoTextareas[i].Update(msg)
+			cmd = tea.Batch(cmd, c)
+		}
 	}
 
-	if _, isKey := msg.(tea.KeyPressMsg); !isKey || m.state == tableView {
+	if !isKey || m.state == tableView {
 		var vc tea.Cmd
 		m.viewport, vc = m.viewport.Update(msg)
 		cmd = tea.Batch(cmd, vc)
+	}
+
+	// filepicker
+	if !isKey || (m.state == addPhotoView && m.filepickerFocused) {
+		var fc tea.Cmd
+		m.filepicker, fc = m.filepicker.Update(msg)
+		cmd = tea.Batch(cmd, fc)
+
+		if didSelect, path := m.filepicker.DidSelectFile(msg); didSelect {
+			m.filepickerErr = nil
+			m.selectedFile = path
+			cmd = tea.Batch(cmd, m.focusTextarea(titleTextarea))
+		}
+
+		if didSelect, path := m.filepicker.DidSelectDisabledFile(msg); didSelect {
+			m.filepickerErr = errors.New(path + " is not valid.")
+			m.selectedFile = ""
+		}
 	}
 
 	m.syncViewport()
@@ -227,7 +275,24 @@ func (m *model) setPhotoRows(photos []database.Photo) {
 func (m *model) clearAddPhotoTextareas() {
 	for i := range m.addPhotoTextareas {
 		m.addPhotoTextareas[i].Reset()
+		m.addPhotoTextareas[i].Blur()
 	}
+}
+
+func (m *model) clearAddPhotoView() tea.Cmd {
+	m.clearAddPhotoTextareas()
+
+	m.selectedFile = ""
+	m.filepickerErr = nil
+	m.filepickerFocused = false
+
+	height := m.filepicker.Height()
+	m.filepicker = filepicker.New()
+	if height > 0 {
+		m.filepicker.SetHeight(height)
+	}
+
+	return m.filepicker.Init()
 }
 
 func (m *model) ensureCursorVisible(offsetX, offsetY int) {

@@ -39,6 +39,7 @@ func getPhotoTable() table.Model {
 var titles = []string{
 	"Title",
 	"Album",
+	"File",
 }
 
 func (m model) AddPhotoView() tea.View {
@@ -56,6 +57,22 @@ func (m model) AddPhotoView() tea.View {
 		cursorY[i] = y
 		y += lipgloss.Height(row) + 1
 	}
+
+	if len(titles) > len(m.addPhotoTextareas) {
+		rows = append(rows, titles[len(m.addPhotoTextareas)])
+	}
+
+	selected := "no file selected"
+	if m.selectedFile != "" {
+		selected = m.selectedFile
+	}
+	rows = append(rows, selected)
+
+	if m.filepickerErr != nil {
+		rows = append(rows, errorStyle.Render(m.filepickerErr.Error()))
+	}
+
+	rows = append(rows, m.filepicker.View())
 
 	v := tea.NewView(lipgloss.JoinVertical(lipgloss.Top, rows...))
 

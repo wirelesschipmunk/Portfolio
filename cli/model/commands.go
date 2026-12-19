@@ -40,6 +40,8 @@ func loadPhotosCmd(store *database.Store) tea.Cmd {
 }
 
 func (m *model) focusTextarea(t textAreaType) tea.Cmd {
+	m.filepickerFocused = false
+
 	var cmd tea.Cmd
 	for i := range m.addPhotoTextareas {
 		if textAreaType(i) == t {
@@ -49,6 +51,14 @@ func (m *model) focusTextarea(t textAreaType) tea.Cmd {
 		m.addPhotoTextareas[i].Blur()
 	}
 	return cmd
+}
+
+func (m *model) focusFilepicker() tea.Cmd {
+	for i := range m.addPhotoTextareas {
+		m.addPhotoTextareas[i].Blur()
+	}
+	m.filepickerFocused = true
+	return nil
 }
 
 func (m *model) focusedTextarea() (textAreaType, bool) {
@@ -69,16 +79,22 @@ func (m *model) focusPreviousTextarea() tea.Cmd {
 }
 
 func (m *model) moveFocus(delta int) tea.Cmd {
-	n := len(m.addPhotoTextareas)
-	if m.state != addPhotoView || n == 0 {
+	textareaCount := len(m.addPhotoTextareas)
+	if m.state != addPhotoView || textareaCount == 0 {
 		return nil
 	}
 
-	cur, ok := m.focusedTextarea()
-	if !ok {
-		cur = 0
+	n := textareaCount + 1
+	cur := 0
+	if m.filepickerFocused {
+		cur = textareaCount
+	} else if focused, ok := m.focusedTextarea(); ok {
+		cur = int(focused)
 	}
 
-	next := textAreaType(((int(cur)+delta)%n + n) % n)
-	return m.focusTextarea(next)
+	next := ((cur+delta)%n + n) % n
+	if next == textareaCount {
+		return m.focusFilepicker()
+	}
+	return m.focusTextarea(textAreaType(next))
 }
