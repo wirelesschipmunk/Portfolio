@@ -41,6 +41,7 @@ const (
 
 type model struct {
 	store         *database.Store
+	uploadsDir    string
 	photos        []database.Photo
 	selectedPhoto *database.Photo
 
@@ -64,6 +65,7 @@ type model struct {
 
 func InitialModel() (*database.Store, *model) {
 	dbPath := flag.String("db", database.DefaultPath(), "path to the SQLite database")
+	uploadsDir := flag.String("uploads", "uploads", "path to the uploads directory")
 	flag.Parse()
 
 	store, err := database.OpenStore(*dbPath)
@@ -85,7 +87,7 @@ func InitialModel() (*database.Store, *model) {
 	filepicker := getFilepicker()
 
 	m := &model{
-		store, make([]database.Photo, 0), nil,
+		store, *uploadsDir, make([]database.Photo, 0), nil,
 
 		getPhotoTable(),
 
@@ -171,7 +173,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 
 				cmd = tea.Batch(
-					addPhotoCmd(m.store, m.selectedFile, m.addPhotoTextareas[0].Value(), m.addPhotoTextareas[1].Value()),
+					addPhotoCmd(m.store, m.uploadsDir, m.selectedFile, m.addPhotoTextareas[0].Value(), m.addPhotoTextareas[1].Value()),
 					m.clearAddPhotoView(),
 				)
 

@@ -2,6 +2,9 @@ package model
 
 import (
 	"context"
+	"io"
+	"os"
+	"path/filepath"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/wirelesschipmunk/Portfolio/app/database"
@@ -14,12 +17,17 @@ type photoAddedMsg struct {
 type databaseErrMsg struct{ err error }
 type photosLoadedMsg struct{ photos []database.Photo }
 
-func addPhotoCmd(store *database.Store, path string, title string, album string) tea.Cmd {
+func addPhotoCmd(store *database.Store, uploadsDir string, path string, title string, album string) tea.Cmd {
 	return func() tea.Msg {
+		err, newPath := copyPhotoToUploads(path, uploadsDir)
+		if err != nil {
+			return databaseErrMsg{err}
+		}
+
 		p := database.Photo{
 			Title:    title,
 			Album:    album,
-			Filename: path,
+			Filename: newPath,
 		}
 		photo, err := store.AddPhoto(context.Background(), p)
 		if err != nil {
@@ -27,6 +35,34 @@ func addPhotoCmd(store *database.Store, path string, title string, album string)
 		}
 		return photoAddedMsg{photo}
 	}
+}
+
+func copyPhotoToUploads(path string, uploadsDir string) (error, string) {
+	src, err := os.Open(path)
+	if err != nil {
+		return err, ""
+	}
+	defer src.Close()
+
+	if err := os.MkdirAll(uploadsDir, 0o755); err != nil {
+		return err, ""
+	}
+
+	newPath := filepath.Join(uploadsDir, filepath.Base(path))
+	dst, err := os.Create(newPath)
+	if err != nil {
+		return err, ""
+	}
+
+	if _, err := io.Copy(dst, src); err != nil {
+		dst.Close()
+		return err, ""
+	}
+	if err := dst.Close(); err != nil {
+		return err, ""
+	}
+
+	return nil, newPath
 }
 
 func loadPhotosCmd(store *database.Store) tea.Cmd {
