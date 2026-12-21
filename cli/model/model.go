@@ -23,6 +23,7 @@ type state int
 const (
 	tableView state = iota
 	addPhotoView
+	deletePhotoView
 )
 
 const (
@@ -164,6 +165,22 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, cmd
 			}
 
+		case key.Matches(msg, defaultKeyMap.DeletePhoto):
+			if m.state == tableView {
+				m.state = deletePhotoView
+				m.syncViewport()
+				return m, cmd
+			}
+
+		case key.Matches(msg, defaultKeyMap.ConfirmDeletePhoto):
+			if m.state == deletePhotoView {
+				// cmd = addPhotoCmd(m.store, m.uploadsDir, m.selectedFile, m.addPhotoTextareas[0].Value(), m.addPhotoTextareas[1].Value())
+
+				m.state = tableView
+				m.syncViewport()
+				return m, cmd
+			}
+
 		case key.Matches(msg, defaultKeyMap.Submit):
 			if m.state == addPhotoView && !m.filepickerFocused {
 				if m.selectedFile == "" {
@@ -201,6 +218,13 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.state == addPhotoView {
 				cmd = m.clearAddPhotoView()
 
+				m.state = tableView
+				m.photoTable.Focus()
+				m.syncViewport()
+				return m, cmd
+			}
+
+			if m.state == deletePhotoView {
 				m.state = tableView
 				m.photoTable.Focus()
 				m.syncViewport()
@@ -267,6 +291,9 @@ func (m model) contentView() tea.View {
 
 	case addPhotoView:
 		return m.AddPhotoView()
+
+	case deletePhotoView:
+		return m.DeletePhotoView()
 	}
 
 	return tea.NewView("ui failed to load :(")

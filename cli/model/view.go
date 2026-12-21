@@ -14,6 +14,8 @@ var (
 	errorStyle           = lipgloss.NewStyle().Foreground(lipgloss.Color("196"))
 	focusedBorderStyle   = lipgloss.NewStyle().Border(lipgloss.RoundedBorder(), true).BorderForeground(Mauve).Padding(1)
 	unfocusedBorderStyle = lipgloss.NewStyle().Border(lipgloss.RoundedBorder(), true).BorderForeground(Overlay0).Padding(1)
+
+	deletePhotoStyle = lipgloss.NewStyle().Align(lipgloss.Center).Foreground(Red)
 )
 
 var noPhotosRow = table.Row{"", "no photos yet :(", ""}
@@ -105,6 +107,10 @@ func (m model) AddPhotoView() tea.View {
 	}
 
 	return v
+}
+
+func (m model) DeletePhotoView() tea.View {
+	return tea.NewView(deletePhotoStyle.Render("Are you sure you want to delete this photo?"))
 }
 
 func getPhotoRows(photos []database.Photo) []table.Row {

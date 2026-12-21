@@ -46,23 +46,27 @@ func (k filepickerKeyMap) bindings() []key.Binding {
 }
 
 type keyMap struct {
-	AddPhoto  key.Binding
-	Submit    key.Binding
-	NextField key.Binding
-	PrevField key.Binding
-	Cancel    key.Binding
-	Quit      key.Binding
+	AddPhoto           key.Binding
+	DeletePhoto        key.Binding
+	ConfirmDeletePhoto key.Binding
+	Submit             key.Binding
+	NextField          key.Binding
+	PrevField          key.Binding
+	Cancel             key.Binding
+	Quit               key.Binding
 
 	Filepicker filepickerKeyMap
 }
 
 var defaultKeyMap = keyMap{
-	AddPhoto:  key.NewBinding(key.WithKeys("a"), key.WithHelp("a", "add photo")),
-	Submit:    key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "save photo")),
-	NextField: key.NewBinding(key.WithKeys("tab", "down"), key.WithHelp("tab/↓", "next field")),
-	PrevField: key.NewBinding(key.WithKeys("shift+tab", "up"), key.WithHelp("shift+tab/↑", "previous field")),
-	Cancel:    key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "cancel")),
-	Quit:      key.NewBinding(key.WithKeys("ctrl+c"), key.WithHelp("ctrl+c", "quit")),
+	AddPhoto:           key.NewBinding(key.WithKeys("a"), key.WithHelp("a", "add photo")),
+	DeletePhoto:        key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "delete photo")),
+	ConfirmDeletePhoto: key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "confirm delete photo")),
+	Submit:             key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "save photo")),
+	NextField:          key.NewBinding(key.WithKeys("tab", "down"), key.WithHelp("tab/↓", "next field")),
+	PrevField:          key.NewBinding(key.WithKeys("shift+tab", "up"), key.WithHelp("shift+tab/↑", "previous field")),
+	Cancel:             key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "cancel")),
+	Quit:               key.NewBinding(key.WithKeys("ctrl+c"), key.WithHelp("ctrl+c", "quit")),
 
 	Filepicker: filepickerKeyMap{
 		GoToTop:  key.NewBinding(key.WithKeys("g"), key.WithHelp("g", "first")),
@@ -98,8 +102,17 @@ func (m model) ShortHelp() []key.Binding {
 		}
 	}
 
+	if m.state == deletePhotoView {
+		return []key.Binding{
+			defaultKeyMap.ConfirmDeletePhoto,
+			defaultKeyMap.Cancel,
+			defaultKeyMap.Quit,
+		}
+	}
+
 	return []key.Binding{
 		defaultKeyMap.AddPhoto,
+		defaultKeyMap.DeletePhoto,
 		defaultKeyMap.Quit,
 	}
 }
