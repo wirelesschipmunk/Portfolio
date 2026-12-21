@@ -2,6 +2,7 @@ package model
 
 import (
 	"context"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -12,6 +13,10 @@ import (
 
 type photoAddedMsg struct {
 	photo *database.Photo
+}
+
+type photoDeletedMsg struct {
+	id int64
 }
 
 type databaseErrMsg struct{ err error }
@@ -63,6 +68,19 @@ func copyPhotoToUploads(path string, uploadsDir string) (error, string) {
 	}
 
 	return nil, newPath
+}
+
+func deletePhotoCmd(store *database.Store, photo *database.Photo) tea.Cmd {
+	return func() tea.Msg {
+		if photo == nil {
+			return databaseErrMsg{errors.New("no photo selected")}
+		}
+
+		if err := store.DeletePhoto(context.Background(), photo.ID); err != nil {
+			return databaseErrMsg{err}
+		}
+		return photoDeletedMsg{id: photo.ID}
+	}
 }
 
 func loadPhotosCmd(store *database.Store) tea.Cmd {

@@ -146,6 +146,18 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.syncViewport()
 		return m, nil
 
+	case photoDeletedMsg:
+		for i := range m.photos {
+			if m.photos[i].ID == msg.id {
+				m.photos = append(m.photos[:i], m.photos[i+1:]...)
+				break
+			}
+		}
+		m.selectedPhoto = nil
+		m.setPhotoRows(m.photos)
+		m.syncViewport()
+		return m, nil
+
 	case databaseErrMsg:
 		m.databaseErrLog = append(m.databaseErrLog, msg)
 		if len(m.databaseErrLog) > maxDatabaseErrors {
@@ -166,15 +178,19 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 		case key.Matches(msg, defaultKeyMap.DeletePhoto):
-			if m.state == tableView {
-				m.state = deletePhotoView
-				m.syncViewport()
-				return m, cmd
+			if m.state == tableView && len(m.photos) > 0 {
+				cursor := m.photoTable.Cursor()
+				if cursor >= 0 && cursor < len(m.photos) {
+					m.selectedPhoto = &m.photos[cursor]
+					m.state = deletePhotoView
+					m.syncViewport()
+					return m, cmd
+				}
 			}
 
 		case key.Matches(msg, defaultKeyMap.ConfirmDeletePhoto):
 			if m.state == deletePhotoView {
-				// cmd = addPhotoCmd(m.store, m.uploadsDir, m.selectedFile, m.addPhotoTextareas[0].Value(), m.addPhotoTextareas[1].Value())
+				cmd = deletePhotoCmd(m.store, m.selectedPhoto)
 
 				m.state = tableView
 				m.syncViewport()
@@ -240,6 +256,13 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var tableCmd tea.Cmd
 	m.photoTable, tableCmd = m.photoTable.Update(msg)
 	cmd = tea.Batch(cmd, tableCmd)
+
+	cursor := m.photoTable.Cursor()
+	if cursor >= 0 && cursor < len(m.photos) {
+		m.selectedPhoto = &m.photos[cursor]
+	} else {
+		m.selectedPhoto = nil
+	}
 
 	_, isKey := msg.(tea.KeyPressMsg)
 

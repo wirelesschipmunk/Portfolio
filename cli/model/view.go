@@ -110,7 +110,12 @@ func (m model) AddPhotoView() tea.View {
 }
 
 func (m model) DeletePhotoView() tea.View {
-	return tea.NewView(deletePhotoStyle.Render("Are you sure you want to delete this photo?"))
+	return tea.NewView(
+		lipgloss.JoinVertical(
+			lipgloss.Center,
+			deletePhotoStyle.Render("Are you sure you want to delete this photo?\n"),
+			m.selectedPhoto.Filename + " | " + m.selectedPhoto.Title + " | " + m.selectedPhoto.Album,
+	))
 }
 
 func getPhotoRows(photos []database.Photo) []table.Row {

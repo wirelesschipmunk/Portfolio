@@ -126,3 +126,8 @@ func (s *Store) ListPhotos(ctx context.Context) ([]Photo, error) {
 	}
 	return photos, rows.Err()
 }
+
+func (s *Store) DeletePhoto(ctx context.Context, id int64) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM photos WHERE id = ?`, id)
+	return err
+}
