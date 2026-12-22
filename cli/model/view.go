@@ -120,7 +120,7 @@ func (m model) DeletePhotoView() tea.View {
 		lipgloss.JoinVertical(
 			lipgloss.Center,
 			deletePhotoStyle.Render("Are you sure you want to delete this photo?\n"),
-			m.selectedPhoto.Filename+" | "+m.selectedPhoto.Title+" | "+m.selectedPhoto.Album,
+			m.selectedPhoto.Path+" | "+m.selectedPhoto.Title+" | "+m.selectedPhoto.Album,
 		))
 }
 
