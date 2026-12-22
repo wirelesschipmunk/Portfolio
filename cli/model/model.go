@@ -27,7 +27,7 @@ const (
 )
 
 const (
-	maxDatabaseErrors      = 3
+	maxErrors              = 3
 	helpBarHeight          = 1
 	maxFilepickerHeight    = 10
 	filepickerChromeHeight = 9 // form fields, labels, selected file, and error row
@@ -71,7 +71,7 @@ type model struct {
 
 	state state
 
-	databaseErrLog []databaseErrMsg
+	errLog []errMsg
 }
 
 func InitialModel() (*database.Store, *model) {
@@ -117,7 +117,7 @@ func InitialModel() (*database.Store, *model) {
 		help.New(),
 
 		tableView,
-		make([]databaseErrMsg, 0),
+		make([]errMsg, 0),
 	}
 
 	m.setPickerMode(pickFile)
@@ -174,10 +174,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.syncViewport()
 		return m, nil
 
-	case databaseErrMsg:
-		m.databaseErrLog = append(m.databaseErrLog, msg)
-		if len(m.databaseErrLog) > maxDatabaseErrors {
-			m.databaseErrLog = m.databaseErrLog[len(m.databaseErrLog)-maxDatabaseErrors:]
+	case errMsg:
+		m.errLog = append(m.errLog, msg)
+		if len(m.errLog) > maxErrors {
+			m.errLog = m.errLog[len(m.errLog)-maxErrors:]
 		}
 		m.syncViewport()
 		return m, cmd
@@ -343,7 +343,7 @@ func (m model) contentView() tea.View {
 		if m.photoTable.Focused() {
 			borderStyle = focusedBorderStyle
 		}
-		return tea.NewView(lipgloss.JoinVertical(lipgloss.Left, borderStyle.Render(m.photoTable.View()), m.databaseErrorLogView()))
+		return tea.NewView(lipgloss.JoinVertical(lipgloss.Left, borderStyle.Render(m.photoTable.View()), m.errorLogView()))
 
 	case addPhotoView:
 		return m.AddPhotoView()

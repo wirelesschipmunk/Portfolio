@@ -185,13 +185,13 @@ func getAlbumTextarea() textinput.Model {
 	return ti
 }
 
-func (m model) databaseErrorLogView() string {
-	if len(m.databaseErrLog) == 0 {
+func (m model) errorLogView() string {
+	if len(m.errLog) == 0 {
 		return ""
 	}
 
-	lines := make([]string, 0, len(m.databaseErrLog))
-	for _, entry := range m.databaseErrLog {
+	lines := make([]string, 0, len(m.errLog))
+	for _, entry := range m.errLog {
 		if entry.err == nil {
 			continue
 		}

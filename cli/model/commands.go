@@ -19,14 +19,14 @@ type photoDeletedMsg struct {
 	id int64
 }
 
-type databaseErrMsg struct{ err error }
+type errMsg struct{ err error }
 type photosLoadedMsg struct{ photos []database.Photo }
 
 func addPhotoCmd(store *database.Store, uploadsDir string, path string, title string, album string) tea.Cmd {
 	return func() tea.Msg {
 		err, newPath := copyPhotoToUploads(path, uploadsDir)
 		if err != nil {
-			return databaseErrMsg{err}
+			return errMsg{err}
 		}
 
 		p := database.Photo{
@@ -36,7 +36,7 @@ func addPhotoCmd(store *database.Store, uploadsDir string, path string, title st
 		}
 		photo, err := store.AddPhoto(context.Background(), p)
 		if err != nil {
-			return databaseErrMsg{err}
+			return errMsg{err}
 		}
 		return photoAddedMsg{photo}
 	}
@@ -73,11 +73,11 @@ func copyPhotoToUploads(path string, uploadsDir string) (error, string) {
 func deletePhotoCmd(store *database.Store, photo *database.Photo) tea.Cmd {
 	return func() tea.Msg {
 		if photo == nil {
-			return databaseErrMsg{errors.New("no photo selected")}
+			return errMsg{errors.New("no photo selected")}
 		}
 
 		if err := store.DeletePhoto(context.Background(), photo.ID); err != nil {
-			return databaseErrMsg{err}
+			return errMsg{err}
 		}
 		return photoDeletedMsg{id: photo.ID}
 	}
@@ -87,7 +87,7 @@ func loadPhotosCmd(store *database.Store) tea.Cmd {
 	return func() tea.Msg {
 		photos, err := store.ListPhotos(context.Background())
 		if err != nil {
-			return databaseErrMsg{err}
+			return errMsg{err}
 		}
 		return photosLoadedMsg{photos}
 	}
