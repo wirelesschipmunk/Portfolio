@@ -177,6 +177,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.state == tableView {
 				m.state = addPhotoView
 
+				m.filepicker.KeyMap = defaultKeyMap.Filepicker.bubblesKeyMap()
 				m.filepicker.FileAllowed = true
 				m.filepicker.DirAllowed = false
 
@@ -190,6 +191,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.state == tableView {
 				m.state = addPhotoView
 
+				m.filepicker.KeyMap = defaultKeyMap.Filepicker.bubblesKeyMap()
+				m.filepicker.KeyMap.Open = key.NewBinding(key.WithKeys("l", "right"), key.WithHelp("l", "open"))
 				m.filepicker.FileAllowed = false
 				m.filepicker.DirAllowed = true
 
@@ -305,19 +308,34 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	// filepicker
 	if !isKey || (m.state == addPhotoView && m.filepickerFocused) {
+		highlighted := ""
+		if m.state == addPhotoView && m.filepickerFocused && m.filepicker.DirAllowed {
+			highlighted = m.filepicker.HighlightedPath()
+		}
+
 		var fc tea.Cmd
 		m.filepicker, fc = m.filepicker.Update(msg)
 		cmd = tea.Batch(cmd, fc)
 
-		if didSelect, path := m.filepicker.DidSelectFile(msg); didSelect {
-			m.filepickerErr = nil
-			m.selectedFile = path
-			cmd = tea.Batch(cmd, m.focusTextarea(titleTextarea))
-		}
+		if m.state == addPhotoView && m.filepicker.DirAllowed {
+			if keyMsg, ok := msg.(tea.KeyPressMsg); ok && key.Matches(keyMsg, defaultKeyMap.Filepicker.Select) {
+				if info, err := os.Stat(highlighted); err == nil && info.IsDir() {
+					m.filepickerErr = nil
+					m.selectedFile = highlighted
+					cmd = tea.Batch(cmd, m.focusTextarea(albumTextarea))
+				}
+			}
+		} else {
+			if didSelect, path := m.filepicker.DidSelectFile(msg); didSelect {
+				m.filepickerErr = nil
+				m.selectedFile = path
+				cmd = tea.Batch(cmd, m.focusTextarea(titleTextarea))
+			}
 
-		if didSelect, path := m.filepicker.DidSelectDisabledFile(msg); didSelect {
-			m.filepickerErr = errors.New(path + " is not valid.")
-			m.selectedFile = ""
+			if didSelect, path := m.filepicker.DidSelectDisabledFile(msg); didSelect {
+				m.filepickerErr = errors.New(path + " is not valid.")
+				m.selectedFile = ""
+			}
 		}
 	}
 
