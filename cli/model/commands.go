@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/wirelesschipmunk/Portfolio/app/database"
@@ -33,10 +34,14 @@ func addPhotoCmd(store *database.Store, uploadsDir string, path string, title st
 			return errMsg{err}
 		}
 
+		pathSlice := strings.Split(newPath, "/")
+		filename := pathSlice[len(pathSlice)]
+
 		p := database.Photo{
 			Title:    title,
 			Album:    album,
-			Filename: newPath,
+			Path:     newPath,
+			Filename: filename,
 		}
 		photo, err := store.AddPhoto(context.Background(), p)
 		if err != nil {
@@ -67,7 +72,8 @@ func addPhotoDirectoryCmd(store *database.Store, uploadsDir string, directoryPat
 
 			p := database.Photo{
 				Album:    album,
-				Filename: newPath,
+				Path:     newPath,
+				Filename: entry.Name(),
 			}
 			photo, err := store.AddPhoto(context.Background(), p)
 			if err != nil {
