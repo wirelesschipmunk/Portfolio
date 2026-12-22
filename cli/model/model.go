@@ -52,6 +52,7 @@ type model struct {
 	selectedFile      string
 	filepickerErr     error
 	filepickerFocused bool
+	pickingDirectory  bool
 
 	addPhotoTextareas         []textinput.Model
 	disabledAddPhotoTextareas []bool
@@ -96,6 +97,7 @@ func InitialModel() (*database.Store, *model) {
 		filepicker,
 		"",
 		nil,
+		false,
 		false,
 
 		textareas,
@@ -174,7 +176,25 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case key.Matches(msg, defaultKeyMap.AddPhoto):
 			if m.state == tableView {
 				m.state = addPhotoView
+
+				m.filepicker.FileAllowed = true
+				m.filepicker.DirAllowed = false
+
+				m.disableTextarea(titleTextarea, false)
 				cmd = m.focusTextarea(titleTextarea)
+				m.syncViewport()
+				return m, cmd
+			}
+
+		case key.Matches(msg, defaultKeyMap.AddPhotoDirectory):
+			if m.state == tableView {
+				m.state = addPhotoView
+
+				m.filepicker.FileAllowed = false
+				m.filepicker.DirAllowed = true
+
+				m.disableTextarea(titleTextarea, true)
+				cmd = m.focusTextarea(albumTextarea)
 				m.syncViewport()
 				return m, cmd
 			}
@@ -207,10 +227,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					return m, cmd
 				}
 
-				cmd = tea.Batch(
-					addPhotoCmd(m.store, m.uploadsDir, m.selectedFile, m.addPhotoTextareas[0].Value(), m.addPhotoTextareas[1].Value()),
-					m.clearAddPhotoView(),
-				)
+				if m.filepicker.DirAllowed {
+					cmd = tea.Batch(
+						addPhotoCmd(m.store, m.uploadsDir, m.selectedFile, m.addPhotoTextareas[0].Value(), m.addPhotoTextareas[1].Value()),
+						m.clearAddPhotoView(),
+					)
+				}
 
 				m.state = tableView
 				m.photoTable.Focus()
