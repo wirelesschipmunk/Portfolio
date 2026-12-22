@@ -74,7 +74,7 @@ func (s *Store) GetPhoto(ctx context.Context, id int64) (*Photo, error) {
 
 	err := s.db.QueryRowContext(ctx,
 		`SELECT id, title, album, filename, created_at FROM photos WHERE id = ?`, id).
-		Scan(&p.ID, &p.Title, &p.Album, &p.Filename, &ts)
+		Scan(&p.ID, &p.Title, &p.Album, &p.Path, &ts)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -96,7 +96,7 @@ func (s *Store) AddPhoto(ctx context.Context, p Photo) (*Photo, error) {
 		`INSERT INTO photos (title, album, filename, created_at)
 		 VALUES (?, ?, ?, ?)
 		 RETURNING id, created_at`,
-		p.Title, p.Album, p.Filename, p.CreatedAt.Unix()).
+		p.Title, p.Album, p.Path, p.CreatedAt.Unix()).
 		Scan(&p.ID, &ts)
 	if err != nil {
 		return nil, err
@@ -118,7 +118,7 @@ func (s *Store) ListPhotos(ctx context.Context) ([]Photo, error) {
 	for rows.Next() {
 		var p Photo
 		var ts int64
-		if err := rows.Scan(&p.ID, &p.Title, &p.Album, &p.Filename, &ts); err != nil {
+		if err := rows.Scan(&p.ID, &p.Title, &p.Album, &p.Path, &ts); err != nil {
 			return nil, err
 		}
 		p.CreatedAt = time.Unix(ts, 0)
