@@ -227,12 +227,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					return m, cmd
 				}
 
-				if m.filepicker.DirAllowed {
-					cmd = tea.Batch(
-						addPhotoCmd(m.store, m.uploadsDir, m.selectedFile, m.addPhotoTextareas[0].Value(), m.addPhotoTextareas[1].Value()),
-						m.clearAddPhotoView(),
-					)
-				}
+				cmd = tea.Batch(
+					addPhotoCmd(m.store, m.uploadsDir, m.selectedFile, m.addPhotoTextareas[0].Value(), m.addPhotoTextareas[1].Value()),
+					m.clearAddPhotoView(),
+				)
 
 				m.state = tableView
 				m.photoTable.Focus()
