@@ -40,6 +40,13 @@ const (
 	albumTextarea
 )
 
+type filepickerMode int
+
+const (
+	pickFile filepickerMode = iota
+	pickDirectory
+)
+
 type model struct {
 	store         *database.Store
 	uploadsDir    string
@@ -50,9 +57,10 @@ type model struct {
 
 	filepicker        filepicker.Model
 	selectedFile      string
+	selectedDirectory string
 	filepickerErr     error
 	filepickerFocused bool
-	pickingDirectory  bool
+	filepickerMode    filepickerMode
 
 	addPhotoTextareas         []textinput.Model
 	disabledAddPhotoTextareas []bool
@@ -96,9 +104,10 @@ func InitialModel() (*database.Store, *model) {
 
 		filepicker,
 		"",
+		"",
 		nil,
 		false,
-		false,
+		pickFile,
 
 		textareas,
 		make([]bool, len(textareas)),
@@ -110,6 +119,9 @@ func InitialModel() (*database.Store, *model) {
 		tableView,
 		make([]databaseErrMsg, 0),
 	}
+
+	m.setPickerMode(pickFile)
+
 	m.setPhotoRows(m.photos)
 	m.syncViewport()
 
@@ -177,11 +189,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.state == tableView {
 				m.state = addPhotoView
 
-				m.filepicker.FileAllowed = true
-				m.filepicker.DirAllowed = false
-
 				m.disableTextarea(titleTextarea, false)
-				cmd = m.focusTextarea(titleTextarea)
+				cmd = tea.Batch(m.setPickerMode(pickFile), m.focusTextarea(titleTextarea))
 				m.syncViewport()
 				return m, cmd
 			}
@@ -190,11 +199,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.state == tableView {
 				m.state = addPhotoView
 
-				m.filepicker.FileAllowed = false
-				m.filepicker.DirAllowed = true
-
 				m.disableTextarea(titleTextarea, true)
-				cmd = m.focusTextarea(albumTextarea)
+				cmd = tea.Batch(m.setPickerMode(pickDirectory), m.focusTextarea(albumTextarea))
 				m.syncViewport()
 				return m, cmd
 			}
@@ -307,13 +313,22 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		if didSelect, path := m.filepicker.DidSelectFile(msg); didSelect {
 			m.filepickerErr = nil
-			m.selectedFile = path
+
+			if m.filepickerMode == pickDirectory {
+				m.selectedDirectory = path
+				m.selectedFile = ""
+			} else {
+				m.selectedFile = path
+				m.selectedDirectory = ""
+			}
+
 			cmd = tea.Batch(cmd, m.focusTextarea(titleTextarea))
 		}
 
 		if didSelect, path := m.filepicker.DidSelectDisabledFile(msg); didSelect {
 			m.filepickerErr = errors.New(path + " is not valid.")
 			m.selectedFile = ""
+			m.selectedDirectory = ""
 		}
 	}
 
@@ -410,8 +425,6 @@ func getFilepicker() filepicker.Model {
 
 	fp.KeyMap = defaultKeyMap.Filepicker.bubblesKeyMap()
 
-	fp.AllowedTypes = []string{".jpg", ".jpeg", ".png", ".webp"}
-
 	fp.ShowPermissions = false
 	fp.ShowSize = false
 
@@ -419,6 +432,24 @@ func getFilepicker() filepicker.Model {
 		fp.CurrentDirectory = home
 	}
 	return fp
+}
+
+func (m *model) setPickerMode(mode filepickerMode) tea.Cmd {
+	fp := getFilepicker() // fresh picker, clean Path/selection state
+	switch mode {
+	case pickFile:
+		fp.AllowedTypes = []string{".jpg", ".jpeg", ".png", ".webp"}
+		fp.FileAllowed = true
+		fp.DirAllowed = false
+	case pickDirectory:
+		fp.AllowedTypes = nil
+		fp.FileAllowed = false
+		fp.DirAllowed = true
+	}
+	m.filepicker = fp
+	m.filepicker.SetHeight(m.filepickerHeight())
+	m.filepickerMode = mode
+	return m.filepicker.Init()
 }
 
 func (m *model) ensureCursorVisible(offsetX, offsetY int) {
