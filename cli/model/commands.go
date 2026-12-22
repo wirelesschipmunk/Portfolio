@@ -146,9 +146,15 @@ func (m *model) moveFocus(delta int) tea.Cmd {
 		cur = int(focused)
 	}
 
-	next := ((cur+delta)%n + n) % n
-	if next == textareaCount {
-		return m.focusFilepicker()
+	next := cur
+	for range n {
+		next = ((next+delta)%n + n) % n
+		if next == textareaCount {
+			return m.focusFilepicker()
+		}
+		if !m.getTextareaDisabled(textAreaType(next)) {
+			return m.focusTextarea(textAreaType(next))
+		}
 	}
-	return m.focusTextarea(textAreaType(next))
+	return nil
 }

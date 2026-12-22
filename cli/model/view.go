@@ -11,9 +11,10 @@ import (
 )
 
 var (
-	errorStyle           = lipgloss.NewStyle().Foreground(lipgloss.Color("196"))
-	focusedBorderStyle   = lipgloss.NewStyle().Border(lipgloss.RoundedBorder(), true).BorderForeground(Mauve).Padding(1)
-	unfocusedBorderStyle = lipgloss.NewStyle().Border(lipgloss.RoundedBorder(), true).BorderForeground(Overlay0).Padding(1)
+	errorStyle            = lipgloss.NewStyle().Foreground(lipgloss.Color("196"))
+	focusedBorderStyle    = lipgloss.NewStyle().Border(lipgloss.RoundedBorder(), true).BorderForeground(Mauve).Padding(1)
+	unfocusedBorderStyle  = lipgloss.NewStyle().Border(lipgloss.RoundedBorder(), true).BorderForeground(Overlay0).Padding(1)
+	disabledTextareaStyle = lipgloss.NewStyle().Border(lipgloss.RoundedBorder(), true).BorderForeground(Surface0).Foreground(Surface0).Padding(1).Faint(true)
 
 	deletePhotoStyle = lipgloss.NewStyle().Align(lipgloss.Center).Foreground(Red)
 )
@@ -58,12 +59,17 @@ func (m model) AddPhotoView() tea.View {
 			rows = append(rows, titles[i])
 		}
 
-		borderStyle := unfocusedBorderStyle
+		textareaStyle := unfocusedBorderStyle
 		if m.addPhotoTextareas[i].Focused() {
-			borderStyle = focusedBorderStyle
+			textareaStyle = focusedBorderStyle
 		}
 
-		row := borderStyle.Render(m.addPhotoTextareas[i].View()) + "\n"
+		if m.getTextareaDisabled(textAreaType(i)) {
+			textareaStyle = disabledTextareaStyle
+		}
+
+		row := textareaStyle.Render(m.addPhotoTextareas[i].View()) + "\n"
+
 		rows = append(rows, row)
 		cursorY[i] = y + borderInsetY
 		y += lipgloss.Height(row) + 1
@@ -114,8 +120,8 @@ func (m model) DeletePhotoView() tea.View {
 		lipgloss.JoinVertical(
 			lipgloss.Center,
 			deletePhotoStyle.Render("Are you sure you want to delete this photo?\n"),
-			m.selectedPhoto.Filename + " | " + m.selectedPhoto.Title + " | " + m.selectedPhoto.Album,
-	))
+			m.selectedPhoto.Filename+" | "+m.selectedPhoto.Title+" | "+m.selectedPhoto.Album,
+		))
 }
 
 func getPhotoRows(photos []database.Photo) []table.Row {

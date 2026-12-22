@@ -53,7 +53,8 @@ type model struct {
 	filepickerErr     error
 	filepickerFocused bool
 
-	addPhotoTextareas []textinput.Model
+	addPhotoTextareas         []textinput.Model
+	disabledAddPhotoTextareas []bool
 
 	viewport viewport.Model
 
@@ -98,6 +99,7 @@ func InitialModel() (*database.Store, *model) {
 		false,
 
 		textareas,
+		make([]bool, len(textareas)),
 
 		viewport.New(viewport.WithWidth(80), viewport.WithHeight(24)),
 
@@ -341,6 +343,30 @@ func (m *model) clearAddPhotoTextareas() {
 		m.addPhotoTextareas[i].Reset()
 		m.addPhotoTextareas[i].Blur()
 	}
+}
+
+func (m *model) disableTextarea(t textAreaType, state bool) {
+	m.filepickerFocused = false
+
+	for i := range m.addPhotoTextareas {
+		if textAreaType(i) != t {
+			continue
+		}
+
+		m.disabledAddPhotoTextareas[i] = state
+		break
+	}
+}
+
+func (m *model) getTextareaDisabled(t textAreaType) bool {
+	for i := range m.addPhotoTextareas {
+		if textAreaType(i) != t {
+			continue
+		}
+
+		return m.disabledAddPhotoTextareas[i]
+	}
+	return false
 }
 
 func (m *model) clearAddPhotoView() tea.Cmd {
