@@ -162,6 +162,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.syncViewport()
 		return m, nil
 
+	case photosDirectoryAddedMsg:
+		m.photos = append(m.photos, msg.photos...)
+		m.setPhotoRows(m.photos)
+		m.syncViewport()
+		return m, nil
+
 	case photoDeletedMsg:
 		for i := range m.photos {
 			if m.photos[i].ID == msg.id {
@@ -224,16 +230,29 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, cmd
 
 		case m.state == addPhotoView && !m.filepickerFocused && key.Matches(msg, defaultKeyMap.Submit):
-			if m.selectedFile == "" {
-				m.filepickerErr = errors.New("select a file.")
-				m.syncViewport()
-				return m, cmd
-			}
+			if m.filepickerMode == pickDirectory {
+				if m.selectedDirectory == "" {
+					m.filepickerErr = errors.New("select a directory.")
+					m.syncViewport()
+					return m, cmd
+				}
 
-			cmd = tea.Batch(
-				addPhotoCmd(m.store, m.uploadsDir, m.selectedFile, m.addPhotoTextareas[0].Value(), m.addPhotoTextareas[1].Value()),
-				m.clearAddPhotoView(),
-			)
+				cmd = tea.Batch(
+					addPhotoDirectoryCmd(m.store, m.uploadsDir, m.selectedDirectory, m.addPhotoTextareas[1].Value()),
+					m.clearAddPhotoView(),
+				)
+			} else {
+				if m.selectedFile == "" {
+					m.filepickerErr = errors.New("select a file.")
+					m.syncViewport()
+					return m, cmd
+				}
+
+				cmd = tea.Batch(
+					addPhotoCmd(m.store, m.uploadsDir, m.selectedFile, m.addPhotoTextareas[0].Value(), m.addPhotoTextareas[1].Value()),
+					m.clearAddPhotoView(),
+				)
+			}
 
 			m.state = tableView
 			m.photoTable.Focus()
@@ -317,12 +336,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.filepickerMode == pickDirectory {
 				m.selectedDirectory = path
 				m.selectedFile = ""
+				cmd = tea.Batch(cmd, m.focusTextarea(albumTextarea))
 			} else {
 				m.selectedFile = path
 				m.selectedDirectory = ""
+				cmd = tea.Batch(cmd, m.focusTextarea(titleTextarea))
 			}
-
-			cmd = tea.Batch(cmd, m.focusTextarea(titleTextarea))
 		}
 
 		if didSelect, path := m.filepicker.DidSelectDisabledFile(msg); didSelect {
@@ -404,6 +423,7 @@ func (m *model) clearAddPhotoView() tea.Cmd {
 	m.clearAddPhotoTextareas()
 
 	m.selectedFile = ""
+	m.selectedDirectory = ""
 	m.filepickerErr = nil
 	m.filepickerFocused = false
 

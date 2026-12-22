@@ -15,6 +15,10 @@ type photoAddedMsg struct {
 	photo *database.Photo
 }
 
+type photosDirectoryAddedMsg struct {
+	photos []database.Photo
+}
+
 type photoDeletedMsg struct {
 	id int64
 }
@@ -39,6 +43,40 @@ func addPhotoCmd(store *database.Store, uploadsDir string, path string, title st
 			return errMsg{err}
 		}
 		return photoAddedMsg{photo}
+	}
+}
+func addPhotoDirectoryCmd(store *database.Store, uploadsDir string, directoryPath string, album string) tea.Cmd {
+	return func() tea.Msg {
+		errs := make([]errMsg, 0)
+		photos := make([]database.Photo, 0)
+		entires, err := os.ReadDir(directoryPath)
+		if err != nil {
+			return errMsg{err}
+		}
+
+		for _, entry := range entires {
+			if entry.IsDir() {
+				continue
+			}
+			filePath := filepath.Join(directoryPath, entry.Name())
+
+			err, newPath := copyPhotoToUploads(filePath, uploadsDir)
+			if err != nil {
+				return errMsg{err}
+			}
+
+			p := database.Photo{
+				Album:    album,
+				Filename: newPath,
+			}
+			photo, err := store.AddPhoto(context.Background(), p)
+			if err != nil {
+				errs = append(errs, errMsg{err})
+				continue
+			}
+			photos = append(photos, *photo)
+		}
+		return photosDirectoryAddedMsg{photos}
 	}
 }
 
