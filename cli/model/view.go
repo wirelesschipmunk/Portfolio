@@ -12,9 +12,9 @@ import (
 
 var (
 	errorStyle            = lipgloss.NewStyle().Foreground(lipgloss.Color("196"))
-	focusedBorderStyle    = lipgloss.NewStyle().Border(lipgloss.RoundedBorder(), true).BorderForeground(Mauve).Padding(1)
-	unfocusedBorderStyle  = lipgloss.NewStyle().Border(lipgloss.RoundedBorder(), true).BorderForeground(Overlay0).Padding(1)
-	disabledTextareaStyle = lipgloss.NewStyle().Border(lipgloss.RoundedBorder(), true).BorderForeground(Surface0).Foreground(Surface0).Padding(1).Faint(true)
+	focusedBorderStyle    = lipgloss.NewStyle().Border(lipgloss.NormalBorder(), true).BorderForeground(Mauve).Padding(1)
+	unfocusedBorderStyle  = lipgloss.NewStyle().Border(lipgloss.NormalBorder(), true).BorderForeground(Overlay0).Padding(1)
+	disabledTextareaStyle = lipgloss.NewStyle().Border(lipgloss.NormalBorder(), true).BorderForeground(Surface0).Foreground(Surface0).Padding(1).Faint(true)
 
 	deletePhotoStyle = lipgloss.NewStyle().Align(lipgloss.Center).Foreground(Red)
 )
@@ -33,12 +33,26 @@ func getPhotoTable() table.Model {
 		width += c.Width + 2 // cell horizontal padding
 	}
 
-	return table.New(
+	t := table.New(
 		table.WithColumns(columns),
 		table.WithFocused(true),
-		table.WithHeight(11),
+		table.WithHeight(9),
 		table.WithWidth(width),
 	)
+
+	s := table.DefaultStyles()
+	s.Header = s.Header.
+		BorderStyle(lipgloss.NormalBorder()).
+		BorderForeground(Surface0).
+		BorderBottom(true).
+		Bold(false)
+	s.Selected = s.Selected.
+		Foreground(Mauve).
+		Background(Mantle).
+		Bold(true)
+	t.SetStyles(s)
+
+	return t
 }
 
 var titles = []string{
@@ -138,7 +152,7 @@ func titleView() string {
 	"░█▀█░█▀█░█▀▄░▀█▀░█▀▀░█▀█░█░░░▀█▀░█▀█░░░█▀▀░█░░░▀█▀░",
 	"░█▀▀░█░█░█▀▄░░█░░█▀▀░█░█░█░░░░█░░█░█░░░█░░░█░░░░█░░",
 	"░▀░░░▀▀▀░▀░▀░░▀░░▀░░░▀▀▀░▀▀▀░▀▀▀░▀▀▀░░░▀▀▀░▀▀▀░▀▀▀░",
-	}, "\n")
+	}, "\n") + "\n"
 }
 
 func layoutContent(content string, width, height int, centerVertically bool) (string, int, int) {
