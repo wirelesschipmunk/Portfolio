@@ -3,6 +3,7 @@ package model
 import (
 	"context"
 	"errors"
+	"image"
 	"io"
 	"os"
 	"path/filepath"
@@ -201,4 +202,17 @@ func (m *model) moveFocus(delta int) tea.Cmd {
 		}
 	}
 	return nil
+}
+
+type photoPreviewLoadedMsg struct {
+	path string
+	img  image.Image
+	err  error
+}
+
+func loadPhotoImageCmd(p database.Photo) tea.Cmd {
+	return func() tea.Msg {
+		img, err := p.GetImage()
+		return photoPreviewLoadedMsg{path: p.Path, img: img, err: err}
+	}
 }

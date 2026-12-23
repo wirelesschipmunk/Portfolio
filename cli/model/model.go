@@ -3,6 +3,7 @@ package model
 import (
 	"errors"
 	"flag"
+	"image"
 	"log"
 	"os"
 	"path/filepath"
@@ -65,7 +66,9 @@ type model struct {
 	addPhotoTextareas         []textinput.Model
 	disabledAddPhotoTextareas []bool
 
-	viewport viewport.Model
+	viewport         viewport.Model
+	previewImage     image.Image
+	previewImagePath string
 
 	help help.Model
 
@@ -113,6 +116,8 @@ func InitialModel() (*database.Store, *model) {
 		make([]bool, len(textareas)),
 
 		viewport.New(viewport.WithWidth(80), viewport.WithHeight(24)),
+		nil,
+		"",
 
 		help.New(),
 
@@ -177,6 +182,18 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.selectedPhoto = nil
 		m.setPhotoRows(m.photos)
+		m.syncViewport()
+		return m, nil
+
+	case photoPreviewLoadedMsg:
+		if m.selectedPhoto != nil && m.selectedPhoto.Path == msg.path {
+			if msg.err != nil {
+				m.errLog = append(m.errLog, errMsg{msg.err})
+			} else {
+				m.previewImage = msg.img
+				m.previewImagePath = msg.path
+			}
+		}
 		m.syncViewport()
 		return m, nil
 
@@ -301,10 +318,21 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd = tea.Batch(cmd, tableCmd)
 
 	cursor := m.photoTable.Cursor()
+
+	oldSelectedPhoto := m.selectedPhoto
+
 	if cursor >= 0 && cursor < len(m.photos) {
 		m.selectedPhoto = &m.photos[cursor]
+
+		if oldSelectedPhoto == nil || oldSelectedPhoto.ID != m.selectedPhoto.ID {
+			m.previewImage = nil
+			m.previewImagePath = ""
+			cmd = tea.Batch(cmd, loadPhotoImageCmd(*m.selectedPhoto))
+		}
 	} else {
 		m.selectedPhoto = nil
+		m.previewImage = nil
+		m.previewImagePath = ""
 	}
 
 	_, isKey := msg.(tea.KeyPressMsg)
@@ -492,6 +520,38 @@ func (m model) View() tea.View {
 		c.Y += offsetY - m.viewport.YOffset()
 		if c.Y >= 0 && c.Y < m.viewport.Height() && c.X >= 0 && c.X < m.viewport.Width() {
 			v.Cursor = c
+		}
+	}
+
+	if m.state == tableView && m.previewImage != nil && m.selectedPhoto != nil && m.previewImagePath == m.selectedPhoto.Path {
+		const (
+			imageMaxWidth  = 40
+			imageMaxHeight = 20
+			imageGap       = 1
+		)
+
+		viewportWidth := m.viewport.Width()
+		viewportHeight := m.viewport.Height()
+
+		// Place the image just below the table/error content, centered
+		// horizontally in the viewport and sized to the remaining space.
+		contentHeight := lipgloss.Height(content.Content)
+		imageY := offsetY + contentHeight + imageGap - m.viewport.YOffset()
+		availableHeight := min(imageMaxHeight, viewportHeight-imageY)
+		imageWidth := min(imageMaxWidth, viewportWidth)
+
+		if availableHeight > 0 && imageWidth > 0 {
+			clip := image.Rect(0, 0, viewportWidth, viewportHeight)
+			v.Images = []tea.Image{{
+				Image:  m.previewImage,
+				Key:    m.previewImagePath,
+				X:      (viewportWidth - imageWidth) / 2,
+				Y:      imageY,
+				Width:  imageWidth,
+				Height: availableHeight,
+				Fit:    tea.FitContain,
+				Clip:   &clip,
+			}}
 		}
 	}
 
