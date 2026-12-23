@@ -23,7 +23,7 @@ var noPhotosRow = table.Row{"", "no photos yet :(", ""}
 
 func getPhotoTable() table.Model {
 	columns := []table.Column{
-		{Title: "Filename", Width: 40},
+		{Title: "Filename", Width: 20},
 		{Title: "Name", Width: 20},
 		{Title: "Album", Width: 20},
 	}
@@ -36,7 +36,7 @@ func getPhotoTable() table.Model {
 	return table.New(
 		table.WithColumns(columns),
 		table.WithFocused(true),
-		table.WithHeight(14),
+		table.WithHeight(11),
 		table.WithWidth(width),
 	)
 }
@@ -131,6 +131,14 @@ func getPhotoRows(photos []database.Photo) []table.Row {
 	}
 
 	return rows
+}
+
+func titleView() string {
+	return strings.Join([]string{
+	"░█▀█░█▀█░█▀▄░▀█▀░█▀▀░█▀█░█░░░▀█▀░█▀█░░░█▀▀░█░░░▀█▀░",
+	"░█▀▀░█░█░█▀▄░░█░░█▀▀░█░█░█░░░░█░░█░█░░░█░░░█░░░░█░░",
+	"░▀░░░▀▀▀░▀░▀░░▀░░▀░░░▀▀▀░▀▀▀░▀▀▀░▀▀▀░░░▀▀▀░▀▀▀░▀▀▀░",
+	}, "\n")
 }
 
 func layoutContent(content string, width, height int, centerVertically bool) (string, int, int) {

@@ -390,7 +390,7 @@ func (m model) contentView() tea.View {
 		if m.photoTable.Focused() {
 			borderStyle = focusedBorderStyle
 		}
-		return tea.NewView(lipgloss.JoinVertical(lipgloss.Left, borderStyle.Render(m.photoTable.View()), m.errorLogView()))
+		return tea.NewView(lipgloss.JoinVertical(lipgloss.Left, titleView(), borderStyle.Render(m.photoTable.View()), m.errorLogView()))
 
 	case addPhotoView:
 		return m.AddPhotoView()
