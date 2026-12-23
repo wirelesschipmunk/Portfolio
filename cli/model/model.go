@@ -525,9 +525,9 @@ func (m model) View() tea.View {
 
 	if m.state == tableView && m.previewImage != nil && m.selectedPhoto != nil && m.previewImagePath == m.selectedPhoto.Path {
 		const (
-			imageMaxWidth  = 40
-			imageMaxHeight = 20
-			imageGap       = 1
+			imageMaxWidth  = 60
+			imageMaxHeight = 30
+			imageGap       = 0
 		)
 
 		viewportWidth := m.viewport.Width()
