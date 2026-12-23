@@ -36,7 +36,7 @@ func getPhotoTable() table.Model {
 	return table.New(
 		table.WithColumns(columns),
 		table.WithFocused(true),
-		table.WithHeight(7),
+		table.WithHeight(14),
 		table.WithWidth(width),
 	)
 }
@@ -133,7 +133,7 @@ func getPhotoRows(photos []database.Photo) []table.Row {
 	return rows
 }
 
-func layoutContent(content string, width, height int) (string, int, int) {
+func layoutContent(content string, width, height int, centerVertically bool) (string, int, int) {
 	lines := strings.Split(content, "\n")
 
 	contentWidth := 0
@@ -145,7 +145,7 @@ func layoutContent(content string, width, height int) (string, int, int) {
 	if contentWidth < width {
 		offsetX = (width - contentWidth) / 2
 	}
-	if len(lines) < height {
+	if centerVertically && len(lines) < height {
 		offsetY = (height - len(lines)) / 2
 	}
 

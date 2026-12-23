@@ -403,7 +403,7 @@ func (m model) contentView() tea.View {
 }
 
 func (m *model) syncViewport() {
-	content, offsetX, offsetY := layoutContent(m.contentView().Content, m.viewport.Width(), m.viewport.Height())
+	content, offsetX, offsetY := layoutContent(m.contentView().Content, m.viewport.Width(), m.viewport.Height(), m.state != tableView)
 	m.viewport.SetContent(content)
 	m.ensureCursorVisible(offsetX, offsetY)
 }
@@ -510,7 +510,7 @@ func (m *model) ensureCursorVisible(offsetX, offsetY int) {
 
 func (m model) View() tea.View {
 	content := m.contentView()
-	_, offsetX, offsetY := layoutContent(content.Content, m.viewport.Width(), m.viewport.Height())
+	_, offsetX, offsetY := layoutContent(content.Content, m.viewport.Width(), m.viewport.Height(), m.state != tableView)
 	helpBar := lipgloss.PlaceHorizontal(m.viewport.Width(), lipgloss.Center, m.help.View(m))
 	v := tea.NewView(lipgloss.JoinVertical(lipgloss.Left, m.viewport.View(), helpBar))
 	v.AltScreen = true
