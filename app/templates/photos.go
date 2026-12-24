@@ -15,6 +15,7 @@ func Photos(photos []database.Photo) g.Node {
 			h.Head(
 				h.Meta(h.Charset("utf-8")),
 				h.Meta(h.Name("viewport"), h.Content("width=device-width, initial-scale=1")),
+				h.Link(h.Rel("stylesheet"), h.Href("/static/photos.css")),
 			),
 			h.Body(
 				h.H1(g.Text("photos")),
@@ -30,11 +31,13 @@ func PhotosGrid(items []database.Photo) g.Node {
 		return photoCard("/uploads/"+url.PathEscape(p.Filename), p.Title)
 	})
 
-	return h.Div(cards...)
+	return h.Div(h.Class("photo-grid"), cards)
 }
 
-func photoCard(src, alt string) g.Node {
+func photoCard(src, title string) g.Node {
 	return h.Figure(
-		h.Img(h.Src(src), h.Alt(alt)),
+		h.Class("photo-card"),
+		h.H1(g.Text(title)),
+		h.Img(h.Src(src), h.Alt("")),
 	)
 }

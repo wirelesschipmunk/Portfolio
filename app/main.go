@@ -40,6 +40,7 @@ func main() {
 	mux.HandleFunc("GET /{$}", gh.Adapt(index))
 	mux.HandleFunc("GET /photos", gh.Adapt(photos))
 	mux.Handle("GET /uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir(*uploadsDir))))
+	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("app/templates/static"))))
 
 	log.Println("listening on http://localhost:8080")
 	log.Fatal(http.ListenAndServe(":8080", mux))
