@@ -11,12 +11,18 @@ import (
 )
 
 var (
-	errorStyle            = lipgloss.NewStyle().Foreground(lipgloss.Color("196"))
 	focusedBorderStyle    = lipgloss.NewStyle().Border(lipgloss.NormalBorder(), true).BorderForeground(Mauve).Padding(1)
 	unfocusedBorderStyle  = lipgloss.NewStyle().Border(lipgloss.NormalBorder(), true).BorderForeground(Overlay0).Padding(1)
 	disabledTextareaStyle = lipgloss.NewStyle().Border(lipgloss.NormalBorder(), true).BorderForeground(Surface0).Foreground(Surface0).Padding(1).Faint(true)
 
+	width              = 60
+	filepickerMinWidth = 15
+
+	widthStyle = lipgloss.NewStyle().Width(60)
+
 	deletePhotoStyle = lipgloss.NewStyle().Align(lipgloss.Center).Foreground(Red)
+
+	errorStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("196")).Bold(true)
 )
 
 var noPhotosRow = table.Row{"", "no photos yet :(", ""}
@@ -27,15 +33,15 @@ const (
 
 func getPhotoTable() table.Model {
 	columns := []table.Column{
-		{Title: "Filename", Width: 20},
-		{Title: "Name", Width: 20},
-		{Title: "Album", Width: 20},
+		{Title: "Filename", Width: width / 3},
+		{Title: "Name", Width: width / 3},
+		{Title: "Album", Width: width / 3},
 	}
 
-	width := 0
-	for _, c := range columns {
-		width += c.Width + 2 // cell horizontal padding
-	}
+	width := width
+	// for _, c := range columns {
+	// 	width += c.Width + 2 // cell horizontal padding
+	// }
 
 	t := table.New(
 		table.WithColumns(columns),
