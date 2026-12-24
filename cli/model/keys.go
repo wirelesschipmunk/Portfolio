@@ -47,6 +47,7 @@ func (k filepickerKeyMap) bindings() []key.Binding {
 
 type keyMap struct {
 	AddPhoto           key.Binding
+	EditPhoto          key.Binding
 	AddPhotoDirectory  key.Binding
 	DeletePhoto        key.Binding
 	ConfirmDeletePhoto key.Binding
@@ -61,6 +62,7 @@ type keyMap struct {
 
 var defaultKeyMap = keyMap{
 	AddPhoto:           key.NewBinding(key.WithKeys("a"), key.WithHelp("a", "add photo")),
+	EditPhoto:          key.NewBinding(key.WithKeys("e"), key.WithHelp("e", "edit photo")),
 	AddPhotoDirectory:  key.NewBinding(key.WithKeys("A"), key.WithHelp("A", "add photo directory")),
 	DeletePhoto:        key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "delete photo")),
 	ConfirmDeletePhoto: key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "confirm delete photo")),
@@ -84,7 +86,7 @@ var defaultKeyMap = keyMap{
 }
 
 func (m model) ShortHelp() []key.Binding {
-	if m.state == addPhotoView {
+	if m.state == addPhotoView || m.state == editPhotoView {
 		if m.filepickerFocused {
 			bindings := defaultKeyMap.Filepicker.bindings()
 			return append(bindings,
@@ -114,6 +116,7 @@ func (m model) ShortHelp() []key.Binding {
 
 	return []key.Binding{
 		defaultKeyMap.AddPhoto,
+		defaultKeyMap.EditPhoto,
 		defaultKeyMap.AddPhotoDirectory,
 		defaultKeyMap.DeletePhoto,
 		defaultKeyMap.Quit,

@@ -27,10 +27,6 @@ var (
 
 var noPhotosRow = table.Row{"", "no photos yet :(", ""}
 
-const (
-	titleHeight = 4
-)
-
 func getPhotoTable() table.Model {
 	columns := []table.Column{
 		{Title: "Filename", Width: width / 3},
@@ -70,14 +66,16 @@ var titles = []string{
 	"Album",
 }
 
-func (m model) AddPhotoView() tea.View {
+// photoFormView renders the shared add/edit photo form fields and returns the
+// form content with the cursor positioned relative to it.
+func (m model) photoFormView() (string, *tea.Cursor) {
 	rows := []string{}
-	cursorY := make([]int, len(m.addPhotoTextareas))
+	cursorY := make([]int, len(m.photoTextareas))
 	borderInsetX := focusedBorderStyle.GetPaddingLeft() + focusedBorderStyle.GetBorderLeftSize()
 	borderInsetY := focusedBorderStyle.GetPaddingTop() + focusedBorderStyle.GetBorderTopSize()
 
 	y := lipgloss.Height(titles[0])
-	for i, ti := range m.addPhotoTextareas {
+	for i, ti := range m.photoTextareas {
 		if i < len(titles) {
 			rows = append(rows, titles[i])
 		}
@@ -96,21 +94,15 @@ func (m model) AddPhotoView() tea.View {
 		row := textareaStyle.Render(ti.View()) + "\n"
 
 		rows = append(rows, row)
-		cursorY[i] = y + borderInsetY + titleHeight
+		cursorY[i] = y + borderInsetY
 		y += lipgloss.Height(row) + 1
 	}
 
-	if len(titles) > len(m.addPhotoTextareas) {
-		rows = append(rows, titles[len(m.addPhotoTextareas)])
+	if len(titles) > len(m.photoTextareas) {
+		rows = append(rows, titles[len(m.photoTextareas)])
 	}
 
 	filepickerRows := []string{"File"}
-
-	// selected := "no file selected"
-	// if m.selectedFile != "" {
-	// 	selected = m.selectedFile
-	// }
-	// filepickerRows = append(filepickerRows, selected)
 
 	if m.filepickerErr != nil {
 		filepickerRows = append(filepickerRows, errorStyle.Render(m.filepickerErr.Error()))
@@ -122,17 +114,15 @@ func (m model) AddPhotoView() tea.View {
 		filepickerRows = append(filepickerRows, unfocusedBorderStyle.Render(m.filepicker.View()))
 	}
 
-	v := tea.NewView(
-		lipgloss.JoinVertical(lipgloss.Left, titleView(),
-			lipgloss.JoinHorizontal(
-				lipgloss.Left,
-				lipgloss.JoinVertical(lipgloss.Top, rows...),
-				lipgloss.JoinVertical(lipgloss.Top, filepickerRows...),
-			)),
+	content := lipgloss.JoinHorizontal(
+		lipgloss.Left,
+		lipgloss.JoinVertical(lipgloss.Top, rows...),
+		lipgloss.JoinVertical(lipgloss.Top, filepickerRows...),
 	)
 
-	for i := range m.addPhotoTextareas {
-		ti := m.addPhotoTextareas[i]
+	var cursor *tea.Cursor
+	for i := range m.photoTextareas {
+		ti := m.photoTextareas[i]
 		if ti.VirtualCursor() {
 			continue
 		}
@@ -142,8 +132,34 @@ func (m model) AddPhotoView() tea.View {
 		}
 		c.X += borderInsetX
 		c.Y += cursorY[i]
-		v.Cursor = c
+		cursor = c
 		break
+	}
+
+	return content, cursor
+}
+
+func (m model) AddPhotoView() tea.View {
+	form, cursor := m.photoFormView()
+	title := titleView()
+
+	v := tea.NewView(lipgloss.JoinVertical(lipgloss.Left, title, form))
+	if cursor != nil {
+		cursor.Y += lipgloss.Height(title)
+		v.Cursor = cursor
+	}
+
+	return v
+}
+
+func (m model) EditPhotoView() tea.View {
+	form, cursor := m.photoFormView()
+	title := titleView()
+
+	v := tea.NewView(lipgloss.JoinVertical(lipgloss.Left, title, form))
+	if cursor != nil {
+		cursor.Y += lipgloss.Height(title)
+		v.Cursor = cursor
 	}
 
 	return v

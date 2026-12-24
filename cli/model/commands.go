@@ -25,6 +25,11 @@ type photoDeletedMsg struct {
 	id int64
 }
 
+type photoEditedMsg struct {
+	index    int
+	newPhoto database.Photo
+}
+
 type errMsg struct{ err error }
 type photosLoadedMsg struct{ photos []database.Photo }
 
@@ -115,6 +120,34 @@ func copyPhotoToUploads(path string, uploadsDir string) (error, string) {
 	return nil, newPath
 }
 
+func editPhotoCmd(store *database.Store, photo *database.Photo, tableIndex int, uploadsDir string, pathChanged bool) tea.Cmd {
+	return func() tea.Msg {
+		if photo == nil {
+			return errMsg{errors.New("no photo selected")}
+		}
+
+		if pathChanged {
+			err, newPath := copyPhotoToUploads(photo.Path, uploadsDir)
+			if err != nil {
+				return errMsg{err}
+			}
+
+			photo.Path = newPath
+
+			pathSlice := strings.Split(newPath, "/")
+			filename := pathSlice[len(pathSlice)-1]
+
+			photo.Filename = filename
+		}
+
+		photo, err := store.EditPhoto(context.Background(), *photo)
+		if err != nil {
+			return errMsg{err}
+		}
+		return photoEditedMsg{index: tableIndex, newPhoto: *photo}
+	}
+}
+
 func deletePhotoCmd(store *database.Store, photo *database.Photo) tea.Cmd {
 	return func() tea.Msg {
 		if photo == nil {
@@ -142,27 +175,27 @@ func (m *model) focusTextarea(t textAreaType) tea.Cmd {
 	m.filepickerFocused = false
 
 	var cmd tea.Cmd
-	for i := range m.addPhotoTextareas {
+	for i := range m.photoTextareas {
 		if textAreaType(i) == t {
-			cmd = m.addPhotoTextareas[i].Focus()
+			cmd = m.photoTextareas[i].Focus()
 			continue
 		}
-		m.addPhotoTextareas[i].Blur()
+		m.photoTextareas[i].Blur()
 	}
 	return cmd
 }
 
 func (m *model) focusFilepicker() tea.Cmd {
-	for i := range m.addPhotoTextareas {
-		m.addPhotoTextareas[i].Blur()
+	for i := range m.photoTextareas {
+		m.photoTextareas[i].Blur()
 	}
 	m.filepickerFocused = true
 	return nil
 }
 
 func (m *model) focusedTextarea() (textAreaType, bool) {
-	for i := range m.addPhotoTextareas {
-		if m.addPhotoTextareas[i].Focused() {
+	for i := range m.photoTextareas {
+		if m.photoTextareas[i].Focused() {
 			return textAreaType(i), true
 		}
 	}
@@ -178,8 +211,8 @@ func (m *model) focusPreviousTextarea() tea.Cmd {
 }
 
 func (m *model) moveFocus(delta int) tea.Cmd {
-	textareaCount := len(m.addPhotoTextareas)
-	if m.state != addPhotoView || textareaCount == 0 {
+	textareaCount := len(m.photoTextareas)
+	if textareaCount == 0 {
 		return nil
 	}
 

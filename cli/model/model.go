@@ -24,6 +24,7 @@ type state int
 const (
 	tableView state = iota
 	addPhotoView
+	editPhotoView
 	deletePhotoView
 )
 
@@ -63,8 +64,8 @@ type model struct {
 	filepickerFocused bool
 	filepickerMode    filepickerMode
 
-	addPhotoTextareas         []textinput.Model
-	disabledAddPhotoTextareas []bool
+	photoTextareas         []textinput.Model
+	disabledPhotoTextareas []bool
 
 	viewport         viewport.Model
 	previewImage     image.Image
@@ -173,6 +174,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.syncViewport()
 		return m, nil
 
+	case photoEditedMsg:
+		m.photos[msg.index] = msg.newPhoto
+		m.setPhotoRows(m.photos)
+		m.syncViewport()
+		return m, nil
+
 	case photoDeletedMsg:
 		for i := range m.photos {
 			if m.photos[i].ID == msg.id {
@@ -232,6 +239,23 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, cmd
 			}
 
+		case key.Matches(msg, defaultKeyMap.EditPhoto):
+			if m.state == tableView && len(m.photos) > 0 {
+				cursor := m.photoTable.Cursor()
+				if cursor >= 0 && cursor < len(m.photos) {
+					m.state = editPhotoView
+					m.selectedPhoto = &m.photos[cursor]
+
+					m.photoTextareas[0].SetValue(m.selectedPhoto.Title)
+					m.photoTextareas[1].SetValue(m.selectedPhoto.Album)
+
+					m.disableTextarea(titleTextarea, false)
+					cmd = tea.Batch(m.setPickerMode(pickFile), m.focusTextarea(titleTextarea))
+					m.syncViewport()
+					return m, cmd
+				}
+			}
+
 		case key.Matches(msg, defaultKeyMap.DeletePhoto):
 			if m.state == tableView && len(m.photos) > 0 {
 				cursor := m.photoTable.Cursor()
@@ -259,8 +283,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 
 				cmd = tea.Batch(
-					addPhotoDirectoryCmd(m.store, m.uploadsDir, m.selectedDirectory, m.addPhotoTextareas[1].Value()),
-					m.clearAddPhotoView(),
+					addPhotoDirectoryCmd(m.store, m.uploadsDir, m.selectedDirectory, m.photoTextareas[1].Value()),
+					m.clearPhotoForm(),
 				)
 			} else {
 				if m.selectedFile == "" {
@@ -270,8 +294,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 
 				cmd = tea.Batch(
-					addPhotoCmd(m.store, m.uploadsDir, m.selectedFile, m.addPhotoTextareas[0].Value(), m.addPhotoTextareas[1].Value()),
-					m.clearAddPhotoView(),
+					addPhotoCmd(m.store, m.uploadsDir, m.selectedFile, m.photoTextareas[0].Value(), m.photoTextareas[1].Value()),
+					m.clearPhotoForm(),
 				)
 			}
 
@@ -280,23 +304,45 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.syncViewport()
 			return m, cmd
 
+		case m.state == editPhotoView && !m.filepickerFocused && key.Matches(msg, defaultKeyMap.Submit):
+			p := m.selectedPhoto
+
+			p.Title = m.photoTextareas[0].Value()
+			p.Album = m.photoTextareas[1].Value()
+
+			pathChanged := false
+			if m.selectedFile != p.Path && m.selectedFile != "" {
+				pathChanged = true
+				p.Path = m.selectedFile
+			}
+
+			cmd = tea.Batch(
+				editPhotoCmd(m.store, p, m.photoTable.Cursor(), m.uploadsDir, pathChanged),
+				m.clearPhotoForm(),
+			)
+
+			m.state = tableView
+			m.photoTable.Focus()
+			m.syncViewport()
+			return m, cmd
+
 		case key.Matches(msg, defaultKeyMap.NextField):
-			if m.state == addPhotoView {
+			if m.isInPhotoView() {
 				cmd = m.focusNextTextarea()
 				m.syncViewport()
 				return m, cmd
 			}
 
 		case key.Matches(msg, defaultKeyMap.PrevField):
-			if m.state == addPhotoView {
+			if m.isInPhotoView() {
 				cmd = m.focusPreviousTextarea()
 				m.syncViewport()
 				return m, cmd
 			}
 
 		case key.Matches(msg, defaultKeyMap.Cancel):
-			if m.state == addPhotoView {
-				cmd = m.clearAddPhotoView()
+			if m.isInPhotoView() {
+				cmd = m.clearPhotoForm()
 
 				m.state = tableView
 				m.photoTable.Focus()
@@ -344,10 +390,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	_, isKey := msg.(tea.KeyPressMsg)
 
 	// textareas
-	if m.state == addPhotoView && !m.filepickerFocused {
-		for i := range m.addPhotoTextareas {
+	if m.isInPhotoView() && !m.filepickerFocused {
+		for i := range m.photoTextareas {
 			var c tea.Cmd
-			m.addPhotoTextareas[i], c = m.addPhotoTextareas[i].Update(msg)
+			m.photoTextareas[i], c = m.photoTextareas[i].Update(msg)
 			cmd = tea.Batch(cmd, c)
 		}
 	}
@@ -359,7 +405,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	// filepicker
-	if !isKey || (m.state == addPhotoView && m.filepickerFocused) {
+	if !isKey || (m.isInPhotoView() && m.filepickerFocused) {
 		var fc tea.Cmd
 		m.filepicker, fc = m.filepicker.Update(msg)
 		cmd = tea.Batch(cmd, fc)
@@ -405,6 +451,9 @@ func (m model) contentView() tea.View {
 	case addPhotoView:
 		return m.AddPhotoView()
 
+	case editPhotoView:
+		return m.EditPhotoView()
+
 	case deletePhotoView:
 		return m.DeletePhotoView()
 	}
@@ -418,6 +467,10 @@ func (m *model) syncViewport() {
 	m.ensureCursorVisible(offsetX, offsetY)
 }
 
+func (m *model) isInPhotoView() bool {
+	return m.state == addPhotoView || m.state == editPhotoView
+}
+
 func (m *model) setPhotoRows(photos []database.Photo) {
 	if len(photos) == 0 {
 		m.photoTable.SetRows([]table.Row{noPhotosRow})
@@ -426,10 +479,10 @@ func (m *model) setPhotoRows(photos []database.Photo) {
 	m.photoTable.SetRows(getPhotoRows(photos))
 }
 
-func (m *model) clearAddPhotoTextareas() {
-	for i := range m.addPhotoTextareas {
-		m.addPhotoTextareas[i].Reset()
-		m.addPhotoTextareas[i].Blur()
+func (m *model) clearPhotoTextareas() {
+	for i := range m.photoTextareas {
+		m.photoTextareas[i].Reset()
+		m.photoTextareas[i].Blur()
 	}
 }
 
@@ -451,29 +504,29 @@ func (m model) previewImageTargetPath() string {
 func (m *model) disableTextarea(t textAreaType, state bool) {
 	m.filepickerFocused = false
 
-	for i := range m.addPhotoTextareas {
+	for i := range m.photoTextareas {
 		if textAreaType(i) != t {
 			continue
 		}
 
-		m.disabledAddPhotoTextareas[i] = state
+		m.disabledPhotoTextareas[i] = state
 		break
 	}
 }
 
 func (m *model) getTextareaDisabled(t textAreaType) bool {
-	for i := range m.addPhotoTextareas {
+	for i := range m.photoTextareas {
 		if textAreaType(i) != t {
 			continue
 		}
 
-		return m.disabledAddPhotoTextareas[i]
+		return m.disabledPhotoTextareas[i]
 	}
 	return false
 }
 
-func (m *model) clearAddPhotoView() tea.Cmd {
-	m.clearAddPhotoTextareas()
+func (m *model) clearPhotoForm() tea.Cmd {
+	m.clearPhotoTextareas()
 
 	m.selectedFile = ""
 	m.selectedDirectory = ""
