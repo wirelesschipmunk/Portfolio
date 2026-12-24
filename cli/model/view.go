@@ -93,7 +93,7 @@ func (m model) AddPhotoView() tea.View {
 			textareaStyle = disabledTextareaStyle
 		}
 
-		row := textareaStyle.Render(m.addPhotoTextareas[i].View()) + "\n"
+		row := textareaStyle.Render(ti.View()) + "\n"
 
 		rows = append(rows, row)
 		cursorY[i] = y + borderInsetY + titleHeight
