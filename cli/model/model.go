@@ -177,8 +177,13 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case photoEditedMsg:
 		m.photos[msg.index] = msg.newPhoto
 		m.setPhotoRows(m.photos)
+		if m.state == tableView && m.selectedPhoto != nil && m.selectedPhoto.ID == msg.newPhoto.ID &&
+			m.previewImagePath != m.previewImageTargetPath() {
+			m.resetPreview()
+			cmd = loadPreviewImage(msg.newPhoto)
+		}
 		m.syncViewport()
-		return m, nil
+		return m, cmd
 
 	case photoDeletedMsg:
 		for i := range m.photos {
@@ -323,6 +328,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			m.state = tableView
 			m.photoTable.Focus()
+			cmd = tea.Batch(cmd, m.restoreTableSelection())
 			m.syncViewport()
 			return m, cmd
 
@@ -346,6 +352,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 				m.state = tableView
 				m.photoTable.Focus()
+				cmd = tea.Batch(cmd, m.restoreTableSelection())
 				m.syncViewport()
 				return m, cmd
 			}
@@ -491,8 +498,22 @@ func (m *model) resetPreview() {
 	m.previewImagePath = ""
 }
 
+// restoreTableSelection re-selects the photo under the table cursor and loads
+// its preview after returning to the table view.
+func (m *model) restoreTableSelection() tea.Cmd {
+	cursor := m.photoTable.Cursor()
+	if cursor < 0 || cursor >= len(m.photos) {
+		m.selectedPhoto = nil
+		m.resetPreview()
+		return nil
+	}
+	m.selectedPhoto = &m.photos[cursor]
+	m.resetPreview()
+	return loadPreviewImage(*m.selectedPhoto)
+}
+
 func (m model) previewImageTargetPath() string {
-	if m.state == addPhotoView {
+	if m.state == addPhotoView || (m.state == editPhotoView && m.selectedFile != "") {
 		return m.selectedFile
 	}
 	if m.selectedPhoto != nil {
