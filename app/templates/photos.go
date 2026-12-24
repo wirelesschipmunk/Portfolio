@@ -15,7 +15,7 @@ func Photos(photos []database.Photo) g.Node {
 			h.Head(
 				h.Meta(h.Charset("utf-8")),
 				h.Meta(h.Name("viewport"), h.Content("width=device-width, initial-scale=1")),
-				h.Link(h.Rel("stylesheet"), h.Href("/static/photos.css")),
+				h.Link(h.Rel("stylesheet"), h.Href("/static/tailwind.css")),
 			),
 			h.Body(
 				h.H1(g.Text("photos")),

@@ -1,0 +1,4 @@
+@import "tailwindcss";
+
+/* Tell Tailwind to scan the Gomponents source files */
+@source "../templates";

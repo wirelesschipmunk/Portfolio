@@ -12,6 +12,7 @@ func Home(title string) g.Node {
 			h.Head(
 				h.Meta(h.Charset("utf-8")),
 				h.Meta(h.Name("viewport"), h.Content("width=device-width, initial-scale=1")),
+				h.Link(h.Rel("stylesheet"), h.Href("/static/tailwind.css")),
 				h.TitleEl(g.Text(title)),
 			),
 			h.Body(
