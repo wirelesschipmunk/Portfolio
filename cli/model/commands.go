@@ -210,7 +210,7 @@ type photoPreviewLoadedMsg struct {
 	err  error
 }
 
-func loadPhotoImageCmd(p database.Photo) tea.Cmd {
+func loadPreviewImage(p database.Photo) tea.Cmd {
 	return func() tea.Msg {
 		img, err := p.GetImage()
 		return photoPreviewLoadedMsg{path: p.Path, img: img, err: err}

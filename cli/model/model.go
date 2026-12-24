@@ -186,7 +186,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case photoPreviewLoadedMsg:
-		if m.selectedPhoto != nil && m.selectedPhoto.Path == msg.path {
+		if msg.path != "" && msg.path == m.previewImageTargetPath() {
 			if msg.err != nil {
 				m.errLog = append(m.errLog, errMsg{msg.err})
 			} else {
@@ -211,6 +211,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case key.Matches(msg, defaultKeyMap.AddPhoto):
 			if m.state == tableView {
 				m.state = addPhotoView
+				m.selectedPhoto = nil
+				m.resetPreview()
 
 				m.disableTextarea(titleTextarea, false)
 				cmd = tea.Batch(m.setPickerMode(pickFile), m.focusTextarea(titleTextarea))
@@ -221,6 +223,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case key.Matches(msg, defaultKeyMap.AddPhotoDirectory):
 			if m.state == tableView {
 				m.state = addPhotoView
+				m.selectedPhoto = nil
+				m.resetPreview()
 
 				m.disableTextarea(titleTextarea, true)
 				cmd = tea.Batch(m.setPickerMode(pickDirectory), m.focusTextarea(albumTextarea))
@@ -313,26 +317,28 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	// photo table
-	var tableCmd tea.Cmd
-	m.photoTable, tableCmd = m.photoTable.Update(msg)
-	cmd = tea.Batch(cmd, tableCmd)
-
-	cursor := m.photoTable.Cursor()
+	if m.state == tableView {
+		var tableCmd tea.Cmd
+		m.photoTable, tableCmd = m.photoTable.Update(msg)
+		cmd = tea.Batch(cmd, tableCmd)
+	}
 
 	oldSelectedPhoto := m.selectedPhoto
 
-	if cursor >= 0 && cursor < len(m.photos) {
-		m.selectedPhoto = &m.photos[cursor]
+	cursor := m.photoTable.Cursor()
 
-		if oldSelectedPhoto == nil || oldSelectedPhoto.ID != m.selectedPhoto.ID {
-			m.previewImage = nil
-			m.previewImagePath = ""
-			cmd = tea.Batch(cmd, loadPhotoImageCmd(*m.selectedPhoto))
+	if m.state == tableView {
+		if cursor >= 0 && cursor < len(m.photos) && m.photoTable.Focused() {
+			m.selectedPhoto = &m.photos[cursor]
+
+			if oldSelectedPhoto == nil || oldSelectedPhoto.ID != m.selectedPhoto.ID {
+				m.resetPreview()
+				cmd = tea.Batch(cmd, loadPreviewImage(*m.selectedPhoto))
+			}
+		} else {
+			m.selectedPhoto = nil
+			m.resetPreview()
 		}
-	} else {
-		m.selectedPhoto = nil
-		m.previewImage = nil
-		m.previewImagePath = ""
 	}
 
 	_, isKey := msg.(tea.KeyPressMsg)
@@ -364,11 +370,14 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.filepickerMode == pickDirectory {
 				m.selectedDirectory = path
 				m.selectedFile = ""
+				m.resetPreview()
 				cmd = tea.Batch(cmd, m.focusTextarea(albumTextarea))
 			} else {
 				m.selectedFile = path
 				m.selectedDirectory = ""
-				cmd = tea.Batch(cmd, m.focusTextarea(titleTextarea))
+				m.resetPreview()
+
+				cmd = tea.Batch(cmd, m.focusTextarea(titleTextarea), loadPreviewImage(database.Photo{Path: path}))
 			}
 		}
 
@@ -376,6 +385,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.filepickerErr = errors.New(path + " is not valid.")
 			m.selectedFile = ""
 			m.selectedDirectory = ""
+			m.resetPreview()
 		}
 	}
 
@@ -423,6 +433,21 @@ func (m *model) clearAddPhotoTextareas() {
 	}
 }
 
+func (m *model) resetPreview() {
+	m.previewImage = nil
+	m.previewImagePath = ""
+}
+
+func (m model) previewImageTargetPath() string {
+	if m.state == addPhotoView {
+		return m.selectedFile
+	}
+	if m.selectedPhoto != nil {
+		return m.selectedPhoto.Path
+	}
+	return ""
+}
+
 func (m *model) disableTextarea(t textAreaType, state bool) {
 	m.filepickerFocused = false
 
@@ -454,6 +479,8 @@ func (m *model) clearAddPhotoView() tea.Cmd {
 	m.selectedDirectory = ""
 	m.filepickerErr = nil
 	m.filepickerFocused = false
+	m.selectedPhoto = nil
+	m.resetPreview()
 
 	m.filepicker = getFilepicker()
 	m.filepicker.SetHeight(m.filepickerHeight())
@@ -523,32 +550,44 @@ func (m model) View() tea.View {
 		}
 	}
 
-	if m.state == tableView && m.previewImage != nil && m.selectedPhoto != nil && m.previewImagePath == m.selectedPhoto.Path {
+	if m.previewImage != nil && m.previewImagePath == m.previewImageTargetPath() {
 		const (
 			imageMaxWidth  = 60
 			imageMaxHeight = 30
-			imageGap       = 0
+			imageGap       = 2
 		)
 
 		viewportWidth := m.viewport.Width()
 		viewportHeight := m.viewport.Height()
 
-		// Place the image just below the table/error content, centered
-		// horizontally in the viewport and sized to the remaining space.
-		contentHeight := lipgloss.Height(content.Content)
-		imageY := offsetY + contentHeight + imageGap - m.viewport.YOffset()
-		availableHeight := min(imageMaxHeight, viewportHeight-imageY)
-		imageWidth := min(imageMaxWidth, viewportWidth)
+		var imageX, imageY, imageWidth, imageHeight int
+		if m.state == addPhotoView {
+			// The form fills most of the viewport height, so show the preview
+			// in the space to the right of the form when available.
+			contentWidth := lipgloss.Width(content.Content)
+			imageX = offsetX + contentWidth + imageGap
+			imageY = max(0, offsetY-m.viewport.YOffset())
+			imageWidth = min(imageMaxWidth, viewportWidth-imageX)
+			imageHeight = min(imageMaxHeight, viewportHeight-imageY)
+		} else {
+			// Place the image just below the table/error content, centered
+			// horizontally in the viewport and sized to the remaining space.
+			contentHeight := lipgloss.Height(content.Content)
+			imageY = offsetY + contentHeight - m.viewport.YOffset()
+			imageX = (viewportWidth - min(imageMaxWidth, viewportWidth)) / 2
+			imageWidth = min(imageMaxWidth, viewportWidth)
+			imageHeight = min(imageMaxHeight, viewportHeight-imageY)
+		}
 
-		if availableHeight > 0 && imageWidth > 0 {
+		if availableWidth := viewportWidth - imageX; imageWidth > 0 && imageHeight > 0 && availableWidth >= imageWidth {
 			clip := image.Rect(0, 0, viewportWidth, viewportHeight)
 			v.Images = []tea.Image{{
 				Image:  m.previewImage,
 				Key:    m.previewImagePath,
-				X:      (viewportWidth - imageWidth) / 2,
+				X:      imageX,
 				Y:      imageY,
 				Width:  imageWidth,
-				Height: availableHeight,
+				Height: imageHeight,
 				Fit:    tea.FitContain,
 				Clip:   &clip,
 			}}
