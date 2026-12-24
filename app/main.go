@@ -15,21 +15,25 @@ import (
 
 const title = "Isaac's Portfolio"
 
+var store *database.Store
+
 func main() {
 	dbPath := flag.String("db", database.DefaultPath(), "path to the SQLite database")
 	flag.Parse()
 
-	store, err := database.OpenStore(*dbPath)
+	s, err := database.OpenStore(*dbPath)
 	if err != nil {
 		log.Fatalf("open database: %v", err)
 	}
-	defer store.Close()
+	defer s.Close()
 
 	abs, err := filepath.Abs(*dbPath)
 	if err != nil {
 		abs = *dbPath
 	}
 	log.Printf("database: %s", abs)
+
+	store = s
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", gh.Adapt(index))
@@ -45,6 +49,10 @@ func index(w http.ResponseWriter, r *http.Request) (g.Node, error) {
 }
 
 func photos(w http.ResponseWriter, r *http.Request) (g.Node, error) {
+	photos, err := store.ListPhotos(r.Context())
+	if err != nil {
+		return nil, err
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	return templates.Photos(), nil
+	return templates.Photos(photos), nil
 }
