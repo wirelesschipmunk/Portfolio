@@ -16,9 +16,9 @@ type Store struct{ db *sql.DB }
 const schema = `
 CREATE TABLE IF NOT EXISTS photos (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    title      TEXT    NOT NULL,
+    title      TEXT    NOT NULL UNIQUE,
     album      TEXT    NOT NULL DEFAULT '',
-    filename   TEXT    NOT NULL UNIQUE,
+    filename   TEXT    NOT NULL,
     path       TEXT    NOT NULL,
     created_at INTEGER NOT NULL
 );
