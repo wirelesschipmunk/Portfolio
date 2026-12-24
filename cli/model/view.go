@@ -21,6 +21,10 @@ var (
 
 var noPhotosRow = table.Row{"", "no photos yet :(", ""}
 
+const (
+	titleHeight = 4
+)
+
 func getPhotoTable() table.Model {
 	columns := []table.Column{
 		{Title: "Filename", Width: 20},
@@ -58,7 +62,6 @@ func getPhotoTable() table.Model {
 var titles = []string{
 	"Title",
 	"Album",
-	"File",
 }
 
 func (m model) AddPhotoView() tea.View {
@@ -85,7 +88,7 @@ func (m model) AddPhotoView() tea.View {
 		row := textareaStyle.Render(m.addPhotoTextareas[i].View()) + "\n"
 
 		rows = append(rows, row)
-		cursorY[i] = y + borderInsetY
+		cursorY[i] = y + borderInsetY + titleHeight
 		y += lipgloss.Height(row) + 1
 	}
 
@@ -93,23 +96,32 @@ func (m model) AddPhotoView() tea.View {
 		rows = append(rows, titles[len(m.addPhotoTextareas)])
 	}
 
-	selected := "no file selected"
-	if m.selectedFile != "" {
-		selected = m.selectedFile
-	}
-	rows = append(rows, selected)
+	filepickerRows := []string{"File"}
+
+	// selected := "no file selected"
+	// if m.selectedFile != "" {
+	// 	selected = m.selectedFile
+	// }
+	// filepickerRows = append(filepickerRows, selected)
 
 	if m.filepickerErr != nil {
-		rows = append(rows, errorStyle.Render(m.filepickerErr.Error()))
+		filepickerRows = append(filepickerRows, errorStyle.Render(m.filepickerErr.Error()))
 	}
 
 	if m.filepickerFocused {
-		rows = append(rows, focusedBorderStyle.Render(m.filepicker.View()))
+		filepickerRows = append(filepickerRows, focusedBorderStyle.Render(m.filepicker.View()))
 	} else {
-		rows = append(rows, unfocusedBorderStyle.Render(m.filepicker.View()))
+		filepickerRows = append(filepickerRows, unfocusedBorderStyle.Render(m.filepicker.View()))
 	}
 
-	v := tea.NewView(lipgloss.JoinVertical(lipgloss.Top, rows...))
+	v := tea.NewView(
+		lipgloss.JoinVertical(lipgloss.Left, titleView(),
+			lipgloss.JoinHorizontal(
+				lipgloss.Left,
+				lipgloss.JoinVertical(lipgloss.Top, rows...),
+				lipgloss.JoinVertical(lipgloss.Top, filepickerRows...),
+			)),
+	)
 
 	for i := range m.addPhotoTextareas {
 		ti := m.addPhotoTextareas[i]
@@ -131,11 +143,12 @@ func (m model) AddPhotoView() tea.View {
 
 func (m model) DeletePhotoView() tea.View {
 	return tea.NewView(
-		lipgloss.JoinVertical(
-			lipgloss.Center,
-			deletePhotoStyle.Render("Are you sure you want to delete this photo?\n"),
-			m.selectedPhoto.Path+" | "+m.selectedPhoto.Title+" | "+m.selectedPhoto.Album,
-		))
+		lipgloss.JoinVertical(lipgloss.Left, titleView(),
+			lipgloss.JoinVertical(
+				lipgloss.Center,
+				deletePhotoStyle.Render("Are you sure you want to delete this photo?\n"),
+				m.selectedPhoto.Path+" | "+m.selectedPhoto.Title+" | "+m.selectedPhoto.Album,
+			)))
 }
 
 func getPhotoRows(photos []database.Photo) []table.Row {
@@ -149,9 +162,9 @@ func getPhotoRows(photos []database.Photo) []table.Row {
 
 func titleView() string {
 	return strings.Join([]string{
-	"░█▀█░█▀█░█▀▄░▀█▀░█▀▀░█▀█░█░░░▀█▀░█▀█░░░█▀▀░█░░░▀█▀░",
-	"░█▀▀░█░█░█▀▄░░█░░█▀▀░█░█░█░░░░█░░█░█░░░█░░░█░░░░█░░",
-	"░▀░░░▀▀▀░▀░▀░░▀░░▀░░░▀▀▀░▀▀▀░▀▀▀░▀▀▀░░░▀▀▀░▀▀▀░▀▀▀░",
+		"░█▀█░█▀█░█▀▄░▀█▀░█▀▀░█▀█░█░░░▀█▀░█▀█░░░█▀▀░█░░░▀█▀░",
+		"░█▀▀░█░█░█▀▄░░█░░█▀▀░█░█░█░░░░█░░█░█░░░█░░░█░░░░█░░",
+		"░▀░░░▀▀▀░▀░▀░░▀░░▀░░░▀▀▀░▀▀▀░▀▀▀░▀▀▀░░░▀▀▀░▀▀▀░▀▀▀░",
 	}, "\n") + "\n"
 }
 
