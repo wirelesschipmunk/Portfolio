@@ -146,6 +146,24 @@ func (s *Store) AddPhoto(ctx context.Context, p Photo) (*Photo, error) {
 	return &p, nil
 }
 
+func (s *Store) EditPhoto(ctx context.Context, p Photo) (*Photo, error) {
+	var ts int64
+
+	err := s.db.QueryRowContext(ctx,
+		`UPDATE photos
+		 SET title = ?, album = ?, filename = ?, path = ?
+		 WHERE id = ?
+		 RETURNING id, created_at`,
+		p.Title, p.Album, p.Filename, p.Path, p.ID).
+		Scan(&p.ID, &ts)
+	if err != nil {
+		return nil, err
+	}
+
+	p.CreatedAt = time.Unix(ts, 0)
+	return &p, nil
+}
+
 func (s *Store) ListPhotos(ctx context.Context) ([]Photo, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, title, album, filename, path, created_at FROM photos ORDER BY id`)
