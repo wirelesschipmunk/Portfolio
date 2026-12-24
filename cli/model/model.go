@@ -554,40 +554,28 @@ func (m model) View() tea.View {
 		const (
 			imageMaxWidth  = 60
 			imageMaxHeight = 30
-			imageGap       = 2
+			imageGap       = 0
 		)
 
 		viewportWidth := m.viewport.Width()
 		viewportHeight := m.viewport.Height()
 
-		var imageX, imageY, imageWidth, imageHeight int
-		if m.state == addPhotoView {
-			// The form fills most of the viewport height, so show the preview
-			// in the space to the right of the form when available.
-			contentWidth := lipgloss.Width(content.Content)
-			imageX = offsetX + contentWidth + imageGap
-			imageY = max(0, offsetY-m.viewport.YOffset())
-			imageWidth = min(imageMaxWidth, viewportWidth-imageX)
-			imageHeight = min(imageMaxHeight, viewportHeight-imageY)
-		} else {
-			// Place the image just below the table/error content, centered
-			// horizontally in the viewport and sized to the remaining space.
-			contentHeight := lipgloss.Height(content.Content)
-			imageY = offsetY + contentHeight - m.viewport.YOffset()
-			imageX = (viewportWidth - min(imageMaxWidth, viewportWidth)) / 2
-			imageWidth = min(imageMaxWidth, viewportWidth)
-			imageHeight = min(imageMaxHeight, viewportHeight-imageY)
-		}
+		// Place the image just below the table/error content, centered
+		// horizontally in the viewport and sized to the remaining space.
+		contentHeight := lipgloss.Height(content.Content)
+		imageY := offsetY + contentHeight + imageGap - m.viewport.YOffset()
+		availableHeight := min(imageMaxHeight, viewportHeight-imageY)
+		imageWidth := min(imageMaxWidth, viewportWidth)
 
-		if availableWidth := viewportWidth - imageX; imageWidth > 0 && imageHeight > 0 && availableWidth >= imageWidth {
+		if availableHeight > 0 && imageWidth > 0 {
 			clip := image.Rect(0, 0, viewportWidth, viewportHeight)
 			v.Images = []tea.Image{{
 				Image:  m.previewImage,
 				Key:    m.previewImagePath,
-				X:      imageX,
+				X:      (viewportWidth - imageWidth) / 2,
 				Y:      imageY,
 				Width:  imageWidth,
-				Height: imageHeight,
+				Height: availableHeight,
 				Fit:    tea.FitContain,
 				Clip:   &clip,
 			}}
