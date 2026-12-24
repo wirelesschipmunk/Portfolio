@@ -1,6 +1,8 @@
 package templates
 
 import (
+	"net/url"
+
 	"github.com/wirelesschipmunk/Portfolio/app/database"
 	g "maragu.dev/gomponents"
 	h "maragu.dev/gomponents/html"
@@ -25,7 +27,7 @@ func Photos(photos []database.Photo) g.Node {
 
 func PhotosGrid(items []database.Photo) g.Node {
 	cards := g.Map(items, func(p database.Photo) g.Node {
-		return photoCard(p.Filename, p.Title)
+		return photoCard("/uploads/"+url.PathEscape(p.Filename), p.Title)
 	})
 
 	return h.Div(cards...)

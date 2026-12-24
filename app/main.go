@@ -19,6 +19,7 @@ var store *database.Store
 
 func main() {
 	dbPath := flag.String("db", database.DefaultPath(), "path to the SQLite database")
+	uploadsDir := flag.String("uploads", "uploads", "path to the uploads directory")
 	flag.Parse()
 
 	s, err := database.OpenStore(*dbPath)
@@ -38,6 +39,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", gh.Adapt(index))
 	mux.HandleFunc("GET /photos", gh.Adapt(photos))
+	mux.Handle("GET /uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir(*uploadsDir))))
 
 	log.Println("listening on http://localhost:8080")
 	log.Fatal(http.ListenAndServe(":8080", mux))
