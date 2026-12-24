@@ -77,13 +77,15 @@ func (m model) AddPhotoView() tea.View {
 	borderInsetY := focusedBorderStyle.GetPaddingTop() + focusedBorderStyle.GetBorderTopSize()
 
 	y := lipgloss.Height(titles[0])
-	for i := range m.addPhotoTextareas {
+	for i, ti := range m.addPhotoTextareas {
 		if i < len(titles) {
 			rows = append(rows, titles[i])
 		}
 
+		ti.SetWidth(width - filepickerMinWidth)
+
 		textareaStyle := unfocusedBorderStyle
-		if m.addPhotoTextareas[i].Focused() {
+		if ti.Focused() {
 			textareaStyle = focusedBorderStyle
 		}
 
