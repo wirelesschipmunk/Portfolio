@@ -43,7 +43,7 @@
       fragment.appendChild(card);
     }
     grid.replaceChildren(fragment);
-    grid.classList.toggle("grid-flow-row-dense", activeSort !== "random");
+    grid.classList.toggle("grid-flow-row-dense", activeSort === "random");
 
     for (const button of buttons) {
       const active = button.dataset.sort === activeSort;

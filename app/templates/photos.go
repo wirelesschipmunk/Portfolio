@@ -70,7 +70,7 @@ func PhotosGrid(items []database.Photo) g.Node {
 	})
 
 	return h.Div(
-		h.Class("grid grid-cols-4 gap-4 w-auto mx-auto"),
+		h.Class("grid grid-cols-4 grid-flow-row-dense gap-4 w-auto mx-auto"),
 		h.Data("photo-grid", ""),
 		cards,
 	)
