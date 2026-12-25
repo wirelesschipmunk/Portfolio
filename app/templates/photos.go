@@ -19,11 +19,9 @@ func Photos(photos []database.Photo) g.Node {
 				h.Script(h.Src("/static/tilt.js"), h.Defer()),
 			),
 			h.Body(
+				Navbar("/photos"),
 				h.Div(
-					h.Class("animated-gradient min-h-screen font-mono subpixel-antialiased text-ctp-mocha-text"),
-
-					h.H1(g.Text("photos")),
-					h.A(h.Href("/"), g.Text("back")),
+					h.Class("animated-gradient min-h-screen font-mono subpixel-antialiased text-ctp-mocha-text p-4"),
 					PhotosGrid(photos),
 				),
 			),

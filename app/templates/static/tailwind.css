@@ -275,6 +275,9 @@
   .mx-auto {
     margin-inline: auto;
   }
+  .flex {
+    display: flex;
+  }
   .grid {
     display: grid;
   }
@@ -289,6 +292,9 @@
   }
   .grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .items-center {
+    align-items: center;
   }
   .gap-4 {
     gap: calc(var(--spacing) * 4);
@@ -319,6 +325,12 @@
     --tw-font-weight: var(--font-weight-bold);
     font-weight: var(--font-weight-bold);
   }
+  .text-ctp-mocha-blue {
+    color: var(--color-ctp-mocha-blue);
+  }
+  .text-ctp-mocha-subtext0 {
+    color: var(--color-ctp-mocha-subtext0);
+  }
   .text-ctp-mocha-text {
     color: var(--color-ctp-mocha-text);
   }
@@ -337,6 +349,11 @@
     --tw-drop-shadow-size: drop-shadow(0 3px 3px var(--tw-drop-shadow-color, rgb(0 0 0 / 0.12)));
     --tw-drop-shadow: drop-shadow(var(--drop-shadow-md));
     filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, );
+  }
+  @media (hover: hover) {
+    .hover\:text-ctp-mocha-text:hover {
+      color: var(--color-ctp-mocha-text);
+    }
   }
 }
 @font-face {
