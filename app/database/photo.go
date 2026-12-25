@@ -33,3 +33,17 @@ func (p Photo) GetImage() (image.Image, error) {
 	}
 	return img, nil
 }
+
+func (p Photo) GetResolution() (width, height int, err error) {
+	f, err := os.Open(p.Path)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer f.Close()
+
+	cfg, _, err := image.DecodeConfig(f)
+	if err != nil {
+		return 0, 0, err
+	}
+	return cfg.Width, cfg.Height, nil
+}
