@@ -20,7 +20,7 @@ func Photos(photos []database.Photo) g.Node {
 			),
 			h.Body(
 				h.Div(
-					h.Class("min-h-screen font-mono subpixel-antialiased text-ctp-mocha-text bg-ctp-mocha-mantle"),
+					h.Class("animated-gradient min-h-screen font-mono subpixel-antialiased text-ctp-mocha-text"),
 
 					h.H1(g.Text("photos")),
 					h.A(h.Href("/"), g.Text("back")),

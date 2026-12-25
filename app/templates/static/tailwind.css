@@ -302,9 +302,6 @@
   .rounded-4xl {
     border-radius: var(--radius-4xl);
   }
-  .bg-ctp-mocha-mantle {
-    background-color: var(--color-ctp-mocha-mantle);
-  }
   .p-1 {
     padding: var(--spacing);
   }
@@ -345,7 +342,39 @@
     filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, );
   }
 }
+@keyframes gradient-drift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
 @layer components {
+  .animated-gradient {
+    --gradient-mauve: color-mix(in srgb, #cba6f7 60%, #1e1e2e);
+    @supports (color: color-mix(in lab, red, red)) {
+      --gradient-mauve: color-mix(in oklab, var(--color-ctp-mocha-mauve) 60%, var(--color-ctp-mocha-base));
+    }
+    --gradient-blue: color-mix(in srgb, #89b4fa 55%, #1e1e2e);
+    @supports (color: color-mix(in lab, red, red)) {
+      --gradient-blue: color-mix(in oklab, var(--color-ctp-mocha-blue) 55%, var(--color-ctp-mocha-base));
+    }
+    --gradient-teal: color-mix(in srgb, #94e2d5 50%, #1e1e2e);
+    @supports (color: color-mix(in lab, red, red)) {
+      --gradient-teal: color-mix(in oklab, var(--color-ctp-mocha-teal) 50%, var(--color-ctp-mocha-base));
+    }
+    --gradient-pink: color-mix(in srgb, #f5c2e7 50%, #1e1e2e);
+    @supports (color: color-mix(in lab, red, red)) {
+      --gradient-pink: color-mix(in oklab, var(--color-ctp-mocha-pink) 50%, var(--color-ctp-mocha-base));
+    }
+    background-color: var(--color-ctp-mocha-base);
+    background-image: linear-gradient( 120deg, var(--color-ctp-mocha-crust) 0%, var(--gradient-mauve) 10%, var(--gradient-blue) 20%, var(--gradient-teal) 30%, var(--gradient-pink) 40%, var(--gradient-mauve) 50%, var(--gradient-blue) 60%, var(--gradient-teal) 70%, var(--gradient-pink) 80%, var(--gradient-mauve) 90%, var(--color-ctp-mocha-crust) 100% );
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    background-size: 300% 300%;
+    animation: gradient-drift 12s ease-in-out infinite;
+  }
   .photo-card {
     --tilt-x: 0deg;
     --tilt-y: 0deg;
@@ -362,6 +391,9 @@
     transition: transform 120ms ease-out;
   }
   @media (prefers-reduced-motion: reduce) {
+    .animated-gradient {
+      animation: none;
+    }
     .photo-card, .photo-card img {
       transform: none;
       transition: none;
