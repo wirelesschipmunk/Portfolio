@@ -6,10 +6,21 @@ import (
 )
 
 func Navbar(currentPath string) g.Node {
+	class := "sticky top-0 z-50 flex items-center gap-4 p-4 font-mono animated-gradient text-xl font-bold outline outline-ctp-mocha-blue w-fit"
+
 	return h.Nav(
-		h.Class("flex items-center gap-4 p-4 font-mono animated-gradient text-xl font-bold outline outline-ctp-mocha-blue"),
+		h.Class(class),
 		navbarLink("/", "home", currentPath),
 		navbarLink("/photos", "photos", currentPath),
+		h.Button(
+			h.Type("button"),
+			h.ID("scroll-to-top"),
+			h.Class("cursor-pointer text-ctp-mocha-subtext0 hover:text-ctp-mocha-text"),
+			g.Attr("hidden"),
+			h.Aria("label", "Scroll to top"),
+			h.Title("Scroll to top"),
+			g.Text("↑ (scroll to top)"),
+		),
 	)
 }
 
