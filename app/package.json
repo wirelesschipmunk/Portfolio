@@ -2,5 +2,36 @@
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",
     "tailwindcss": "^4.3.5"
-  }
+  },
+  "name": "app",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "dependencies": {
+    "detect-libc": "^2.1.2",
+    "enhanced-resolve": "^5.27.3",
+    "graceful-fs": "^4.2.12",
+    "is-extglob": "^2.1.1",
+    "is-glob": "^4.0.3",
+    "jiti": "^2.7.0",
+    "lightningcss": "^1.33.0",
+    "lightningcss-linux-x64-gnu": "^1.33.0",
+    "magic-string": "^1.5.3",
+    "mri": "^1.2.0",
+    "node-addon-api": "^7.1.1",
+    "picocolors": "^1.1.1",
+    "picomatch": "^4.0.7",
+    "source-map-js": "^1.3.0",
+    "tapable": "^2.3.6"
+  },
+  "scripts": {
+    "css": "tailwindcss -i ./assets/input.css -o ./templates/static/tailwind.css",
+    "css:watch": "tailwindcss -i ./assets/input.css -o ./templates/static/tailwind.css --watch",
+    "dev": "tailwindcss -i ./assets/input.css -o ./templates/static/tailwind.css --watch & pid=$!; trap 'kill $pid 2>/dev/null' EXIT INT TERM; (cd .. && go run ./app)",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
 }

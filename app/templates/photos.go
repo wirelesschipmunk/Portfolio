@@ -31,13 +31,14 @@ func PhotosGrid(items []database.Photo) g.Node {
 		return photoCard("/uploads/"+url.PathEscape(p.Filename), p.Title)
 	})
 
-	return h.Div(h.Class("photo-grid"), cards)
+	return h.Div(
+		cards,
+	)
 }
 
 func photoCard(src, title string) g.Node {
-	return h.Figure(
-		h.Class("photo-card"),
+	return h.Div(
 		h.H1(g.Text(title)),
-		h.Img(h.Src(src), h.Alt("")),
+		h.Img(h.Class("rounded-2xl"), h.Src(src), h.Alt("")),
 	)
 }
