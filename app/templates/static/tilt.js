@@ -1,7 +1,7 @@
 (() => {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  const maxTilt = 12; // degrees
+  const maxTilt = 1; // degrees
 
   for (const card of document.querySelectorAll(".photo-card")) {
     let frame = null;
