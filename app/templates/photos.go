@@ -1,6 +1,7 @@
 package templates
 
 import (
+	"log"
 	"net/url"
 	"strconv"
 
@@ -69,7 +70,7 @@ func PhotosGrid(items []database.Photo) g.Node {
 	})
 
 	return h.Div(
-		h.Class("grid grid-cols-5 w-auto mx-auto gap-4"),
+		h.Class("grid grid-cols-4 gap-4 w-auto mx-auto"),
 		h.Data("photo-grid", ""),
 		cards,
 	)
@@ -77,9 +78,16 @@ func PhotosGrid(items []database.Photo) g.Node {
 
 func photoCard(p database.Photo) g.Node {
 	src := "/uploads/" + url.PathEscape(p.Filename)
+	spanClass := "col-span-1"
+	width, height, err := p.GetResolution()
+	if err != nil {
+		log.Printf("photo %q (%s): failed to read resolution: %v", p.Title, p.Filename, err)
+	} else if width > height {
+		spanClass = "col-span-2"
+	}
 
 	return h.Div(
-		h.Class("font-bold outline outline-ctp-mocha-blue text-ctp-mocha-text photo-card p-3.5 animated-gradient rounded-2xl"),
+		h.Class("font-bold outline outline-ctp-mocha-blue text-ctp-mocha-text photo-card p-3.5 animated-gradient rounded-2xl "+spanClass),
 		h.Data("rating", strconv.Itoa(p.Rating)),
 		h.Data("date", strconv.FormatInt(p.Date.Unix(), 10)),
 		g.If(p.Title != "",

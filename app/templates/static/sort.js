@@ -3,7 +3,7 @@
   const buttons = Array.from(document.querySelectorAll("[data-sort]"));
   if (!grid || buttons.length === 0) return;
 
-  const cards = Array.from(grid.children);
+  const cards = Array.from(grid.querySelectorAll(".photo-card"));
   const originalIndex = new Map(cards.map((card, index) => [card, index]));
 
   let activeSort = "random";
@@ -42,7 +42,8 @@
     for (const card of ordered) {
       fragment.appendChild(card);
     }
-    grid.appendChild(fragment);
+    grid.replaceChildren(fragment);
+    grid.classList.toggle("grid-flow-row-dense", activeSort !== "random");
 
     for (const button of buttons) {
       const active = button.dataset.sort === activeSort;
