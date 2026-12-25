@@ -19,6 +19,7 @@ func Photos(photos []database.Photo) g.Node {
 				h.Meta(h.Name("viewport"), h.Content("width=device-width, initial-scale=1")),
 				h.Link(h.Rel("stylesheet"), h.Href("/static/tailwind.css")),
 				h.Script(h.Src("/static/tilt.js"), h.Defer()),
+				h.Script(h.Src("/static/lightbox.js"), h.Defer()),
 				h.Script(h.Src("/static/scroll.js"), h.Defer()),
 				h.Script(h.Src("/static/sort.js"), h.Defer()),
 			),

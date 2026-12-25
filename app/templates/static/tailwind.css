@@ -416,6 +416,24 @@
     background-position: 100% 50%;
   }
 }
+@keyframes lightbox-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes lightbox-image-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
 @layer components {
   .animated-gradient {
     --gradient-mauve: color-mix(in srgb, #cba6f7 60%, #1e1e2e);
@@ -473,6 +491,7 @@
     content: " ↓";
   }
   .photo-card {
+    position: relative;
     --tilt-x: 0deg;
     --tilt-y: 0deg;
     transform: perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
@@ -480,12 +499,101 @@
     transition: transform 120ms ease-out, box-shadow 120ms ease-out;
     will-change: transform;
   }
+  .photo-card::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: calc(1rem - 4px);
+    background-image: linear-gradient( 115deg, transparent 35%, rgb(205 214 244 / 0.22) 45%, rgb(205 214 244 / 0.42) 50%, rgb(205 214 244 / 0.22) 55%, transparent 65% );
+    background-size: 300% 100%;
+    background-position: 100% 0;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateZ(26px);
+    transition: background-position 650ms ease-out, opacity 180ms ease-out;
+  }
   .photo-card:hover {
-    box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.55);
+    box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.55), 0 0 28px color-mix(in srgb, #89b4fa 35%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.55), 0 0 28px color-mix(in oklab, var(--color-ctp-mocha-blue) 35%, transparent);
+    }
+  }
+  .photo-card:hover::after {
+    background-position: 0 0;
+    opacity: 1;
   }
   .photo-card img {
     transform: translateZ(24px);
-    transition: transform 120ms ease-out;
+    transition: transform 120ms ease-out, filter 180ms ease-out;
+    cursor: zoom-in;
+  }
+  .photo-card img:focus-visible {
+    outline: 2px solid var(--color-ctp-mocha-lavender);
+    outline-offset: 4px;
+  }
+  .photo-card:hover img {
+    filter: brightness(1.08) saturate(1.05);
+  }
+  body.lightbox-open {
+    overflow: hidden;
+  }
+  body.lightbox-open .photo-card, body.lightbox-open .photo-card img {
+    transform: none;
+  }
+  .photo-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background: rgb(17 17 27 / 0.72);
+    -webkit-backdrop-filter: blur(18px) saturate(0.8);
+    backdrop-filter: blur(18px) saturate(0.8);
+    animation: lightbox-fade-in 180ms ease-out;
+  }
+  .photo-lightbox-image {
+    max-width: min(92vw, 100%);
+    max-height: 90vh;
+    border-radius: 1rem;
+    object-fit: contain;
+    outline: 1px solid color-mix(in srgb, #89b4fa 45%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      outline: 1px solid color-mix(in oklab, var(--color-ctp-mocha-blue) 45%, transparent);
+    }
+    box-shadow: 0 24px 80px -24px rgb(0 0 0 / 0.85);
+    animation: lightbox-image-in 220ms ease-out;
+  }
+  .photo-lightbox-close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid var(--color-ctp-mocha-overlay0);
+    border-radius: 9999px;
+    background: color-mix(in srgb, #11111b 75%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background: color-mix(in oklab, var(--color-ctp-mocha-crust) 75%, transparent);
+    }
+    color: var(--color-ctp-mocha-text);
+    font: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color 120ms ease-out, background-color 120ms ease-out;
+  }
+  .photo-lightbox-close:hover {
+    border-color: var(--color-ctp-mocha-blue);
+    background: var(--color-ctp-mocha-blue);
+    color: var(--color-ctp-mocha-base);
+  }
+  .photo-lightbox-close:focus-visible {
+    outline: 2px solid var(--color-ctp-mocha-lavender);
+    outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
     .animated-gradient {
@@ -496,6 +604,15 @@
     }
     .photo-card, .photo-card img {
       transform: none;
+      transition: none;
+    }
+    .photo-card::after {
+      display: none;
+    }
+    .photo-lightbox, .photo-lightbox-image {
+      animation: none;
+    }
+    .photo-lightbox-close {
       transition: none;
     }
   }
