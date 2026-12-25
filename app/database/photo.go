@@ -16,6 +16,8 @@ type Photo struct {
 	Path      string
 	Filename  string
 	CreatedAt time.Time
+	Date      time.Time
+	Rating    int // Out of 5 stars.
 }
 
 func (p Photo) GetImage() (image.Image, error) {

@@ -177,6 +177,40 @@
     animation: gradient-drift 12s ease-in-out infinite;
   }
 
+  .sort-button {
+    cursor: pointer;
+    border: 1px solid var(--color-ctp-mocha-overlay0);
+    border-radius: 0.75rem;
+    padding: 0.35rem 0.9rem;
+    background-color: color-mix(in oklab, var(--color-ctp-mocha-crust) 55%, transparent);
+    color: var(--color-ctp-mocha-subtext0);
+    transition: color 120ms ease-out, border-color 120ms ease-out, background-color 120ms ease-out;
+  }
+
+  .sort-button:hover {
+    color: var(--color-ctp-mocha-text);
+    border-color: var(--color-ctp-mocha-blue);
+  }
+
+  .sort-button:focus-visible {
+    outline: 2px solid var(--color-ctp-mocha-lavender);
+    outline-offset: 2px;
+  }
+
+  .sort-button.is-active {
+    border-color: var(--color-ctp-mocha-blue);
+    background-color: var(--color-ctp-mocha-blue);
+    color: var(--color-ctp-mocha-base);
+  }
+
+  .sort-button[data-direction="asc"]::after {
+    content: " ↑";
+  }
+
+  .sort-button[data-direction="desc"]::after {
+    content: " ↓";
+  }
+
   .photo-card {
     --tilt-x: 0deg;
     --tilt-y: 0deg;
@@ -198,6 +232,10 @@
   @media (prefers-reduced-motion: reduce) {
     .animated-gradient {
       animation: none;
+    }
+
+    .sort-button {
+      transition: none;
     }
 
     .photo-card,
