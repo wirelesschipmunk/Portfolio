@@ -1,9 +1,12 @@
 package templates
 
 import (
+	"fmt"
 	"log"
 	"net/url"
 	"strconv"
+	"strings"
+	"time"
 
 	"github.com/wirelesschipmunk/Portfolio/app/database"
 	g "maragu.dev/gomponents"
@@ -17,11 +20,11 @@ func Photos(photos []database.Photo) g.Node {
 			h.Head(
 				h.Meta(h.Charset("utf-8")),
 				h.Meta(h.Name("viewport"), h.Content("width=device-width, initial-scale=1")),
-				h.Link(h.Rel("stylesheet"), h.Href("/static/tailwind.css")),
-				h.Script(h.Src("/static/tilt.js"), h.Defer()),
-				h.Script(h.Src("/static/lightbox.js"), h.Defer()),
-				h.Script(h.Src("/static/scroll.js"), h.Defer()),
-				h.Script(h.Src("/static/sort.js"), h.Defer()),
+				h.Link(h.Rel("stylesheet"), h.Href(assetURL("/static/tailwind.css"))),
+				h.Script(h.Src(assetURL("/static/tilt.js")), h.Defer()),
+				h.Script(h.Src(assetURL("/static/lightbox.js")), h.Defer()),
+				h.Script(h.Src(assetURL("/static/scroll.js")), h.Defer()),
+				h.Script(h.Src(assetURL("/static/sort.js")), h.Defer()),
 			),
 			h.Body(
 				h.Class("animated-gradient min-h-screen font-mono subpixel-antialiased text-ctp-mocha-text"),
@@ -87,24 +90,149 @@ func photoCard(p database.Photo) g.Node {
 		spanClass = "col-span-2"
 	}
 
+	var cameraInfo database.CameraInfo
+	if info, err := p.GetCameraInfo(); err != nil {
+		log.Printf("photo %q (%s): failed to read camera info: %v", p.Title, p.Filename, err)
+	} else {
+		cameraInfo = info
+	}
+
+	taken := p.Date
+	if !cameraInfo.DateTaken.IsZero() {
+		taken = cameraInfo.DateTaken
+	} else if d, err := p.GetDateTaken(); err == nil {
+		taken = d
+	}
+
 	return h.Div(
-		h.Class("font-bold outline outline-ctp-mocha-blue text-ctp-mocha-text photo-card p-3.5 animated-gradient rounded-2xl "+spanClass),
+		h.Class("relative font-bold outline outline-ctp-mocha-blue text-ctp-mocha-text photo-card p-3.5 animated-gradient rounded-2xl "+spanClass),
 		h.Data("rating", strconv.Itoa(p.Rating)),
 		h.Data("date", strconv.FormatInt(p.Date.Unix(), 10)),
+		h.Span(
+			h.Class("absolute top-4 right-4 z-10 text-7xl leading-none font-normal text-ctp-mocha-yellow whitespace-nowrap pointer-events-none"),
+			h.Title(fmt.Sprintf("Rated %d out of 5", p.Rating)),
+			g.Text(ratingStars(p.Rating)),
+		),
+
 		g.If(p.Title != "",
-			h.H1(h.Class("text-xl w-1/2 p-1 m-1"), g.Text(p.Title)),
+			h.H1(h.Class("text-xl w-1/2 p-1 m-1"), g.Text(p.Title+" / "+p.Album)),
 		),
 		g.If(p.Title == "",
 			h.H1(h.Class("text-xl w-1/2 p-1 m-1"), g.Text("No title")),
 		),
 
-		h.Img(h.Class("rounded-4xl w-full p-4 drop-shadow-md"), h.Src(src), h.Alt("")),
+		g.If(!taken.IsZero(),
+			h.Span(
+				h.Class("text-sm w-1/2 p-1 m-1 font-normal text-ctp-mocha-subtext0 pointer-events-none"),
+				g.Text("Date taken: "+formatDate(taken)),
+			),
+		),
 
-		g.If(p.Album != "",
-			h.H1(h.Class("text-xl w-1/2 p-1 m-1"), g.Text(p.Title)),
+		h.Div(
+			h.Class("relative"),
+			h.Img(h.Class("rounded-4xl w-full p-4 drop-shadow-md"), h.Src(src), h.Alt("")),
+			cameraInfoLeft(cameraInfo),
+			cameraInfoRight(cameraInfo),
 		),
-		g.If(p.Album == "",
-			h.H1(h.Class("text-xl w-1/2 p-1 m-1"), g.Text("No album")),
-		),
+
+		// g.If(p.Album != "",
+		// 	h.H1(h.Class("text-xl w-1/2 p-1 m-1"), g.Text(p.Album)),
+		// ),
+		// g.If(p.Album == "",
+		// 	h.H1(h.Class("text-xl w-1/2 p-1 m-1"), g.Text("No album")),
+		// ),
+	)
+}
+
+func ratingStars(rating int) string {
+	if rating < 0 {
+		rating = 0
+	}
+	if rating > 5 {
+		rating = 5
+	}
+	return strings.Repeat("☆", 5-rating) + strings.Repeat("★", rating)
+}
+
+func formatDate(t time.Time) string {
+	day := t.Day()
+	suffix := "th"
+	switch day % 100 {
+	case 11, 12, 13:
+	default:
+		switch day % 10 {
+		case 1:
+			suffix = "st"
+		case 2:
+			suffix = "nd"
+		case 3:
+			suffix = "rd"
+		}
+	}
+	return fmt.Sprintf("%s %d%s, %d", t.Format("January"), day, suffix, t.Year())
+}
+
+func cameraInfoLeft(info database.CameraInfo) g.Node {
+	var lines []g.Node
+
+	camera := info.Model
+	if info.Make != "" {
+		if camera != "" {
+			camera = info.Make + " " + camera
+		} else {
+			camera = info.Make
+		}
+	}
+	if camera != "" {
+		lines = append(lines, h.Div(g.Text(camera)))
+	}
+	if info.LensModel != "" {
+		lines = append(lines, h.Div(g.Text(info.LensModel)))
+	}
+
+	if len(lines) == 0 {
+		return g.Group(nil)
+	}
+
+	return h.Div(
+		h.Class("absolute bottom-6 left-6 z-10 max-w-[calc(100%-3rem)] rounded-xl bg-ctp-mocha-crust/80 px-3 py-2 text-xs font-normal text-ctp-mocha-text text-left space-y-0.5 pointer-events-none"),
+		g.Group(lines),
+	)
+}
+
+func cameraInfoRight(info database.CameraInfo) g.Node {
+	var settings []string
+	if info.Aperture != "" {
+		settings = append(settings, info.Aperture)
+	}
+	if info.ShutterSpeed != "" {
+		settings = append(settings, info.ShutterSpeed)
+	}
+	if info.ISO != "" {
+		settings = append(settings, "ISO "+info.ISO)
+	}
+	if info.FocalLength != "" {
+		settings = append(settings, info.FocalLength)
+	}
+	// if info.ExposureCompensation != "" {
+	// 	settings = append(settings, info.ExposureCompensation)
+	// }
+	// if info.ExposureProgram != "" {
+	// 	settings = append(settings, info.ExposureProgram)
+	// }
+	// if info.MeteringMode != "" {
+	// 	settings = append(settings, info.MeteringMode)
+	// }
+	// if info.Flash != "" {
+	// 	settings = append(settings, info.Flash)
+	// }
+
+	if len(settings) == 0 {
+		return g.Group(nil)
+	}
+
+	return h.Div(
+		h.Class("absolute bottom-6 right-6 z-10 max-w-[calc(100%-3rem)] rounded-xl bg-ctp-mocha-crust/80 px-3 py-2 text-xs font-normal text-ctp-mocha-text text-right pointer-events-none"),
+		g.Text(strings.Join(settings, " · ")),
 	)
 }
