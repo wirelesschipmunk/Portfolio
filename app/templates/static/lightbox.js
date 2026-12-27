@@ -44,12 +44,22 @@
     closeButton.setAttribute("aria-label", "Close photo preview");
     closeButton.textContent = "×";
 
+    const card = source.closest(".photo-card");
+    const descriptionText = (card?.dataset.description || "").trim();
+
     for (const card of document.querySelectorAll(".photo-card")) {
       card.style.setProperty("--tilt-x", "0deg");
       card.style.setProperty("--tilt-y", "0deg");
     }
 
     overlay.append(closeButton, image);
+
+    if (descriptionText) {
+      const description = document.createElement("p");
+      description.className = "photo-lightbox-description";
+      description.textContent = descriptionText;
+      overlay.append(description);
+    }
     overlay.addEventListener("click", close);
     document.body.appendChild(overlay);
     document.body.classList.add("lightbox-open");
