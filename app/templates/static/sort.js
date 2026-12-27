@@ -19,9 +19,14 @@
     return copy;
   };
 
+  const valueFor = (card, kind) => {
+    const value = Number(card.getAttribute(`data-${kind}`) ?? 0);
+    return Number.isFinite(value) ? value : 0;
+  };
+
   const compareBy = (kind) => (a, b) => {
-    const aValue = Number(a.dataset[kind] ?? 0);
-    const bValue = Number(b.dataset[kind] ?? 0);
+    const aValue = valueFor(a, kind);
+    const bValue = valueFor(b, kind);
     const direction = descending ? -1 : 1;
 
     if (aValue !== bValue) {

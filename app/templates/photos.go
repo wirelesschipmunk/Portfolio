@@ -107,7 +107,7 @@ func photoCard(p database.Photo) g.Node {
 	return h.Div(
 		h.Class("relative font-bold outline outline-ctp-mocha-blue text-ctp-mocha-text photo-card p-3.5 animated-gradient rounded-2xl "+spanClass),
 		h.Data("rating", strconv.Itoa(p.Rating)),
-		h.Data("date", strconv.FormatInt(p.Date.Unix(), 10)),
+		h.Data("date", strconv.FormatInt(taken.Unix(), 10)),
 		h.Span(
 			h.Class("absolute top-4 right-4 z-10 flex items-center leading-none font-normal whitespace-nowrap pointer-events-none"),
 			h.Title(fmt.Sprintf("Rated %d out of 5", p.Rating)),
