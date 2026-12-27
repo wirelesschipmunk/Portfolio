@@ -25,13 +25,14 @@ var (
 	errorStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("196")).Bold(true)
 )
 
-var noPhotosRow = table.Row{"", "no photos yet :(", ""}
+var noPhotosRow = table.Row{"", "no photos yet :(", "", ""}
 
 func getPhotoTable() table.Model {
 	columns := []table.Column{
-		{Title: "Filename", Width: width / 3},
-		{Title: "Name", Width: width / 3},
-		{Title: "Album", Width: width / 3},
+		{Title: "Filename", Width: 14},
+		{Title: "Name", Width: 14},
+		{Title: "Album", Width: 16},
+		{Title: "Rating", Width: 8},
 	}
 
 	width := width
@@ -64,6 +65,7 @@ func getPhotoTable() table.Model {
 var titles = []string{
 	"Title",
 	"Album",
+	"Rating",
 }
 
 // photoFormView renders the shared add/edit photo form fields and returns the
@@ -175,10 +177,20 @@ func (m model) DeletePhotoView() tea.View {
 			)))
 }
 
+func ratingStars(rating int) string {
+	if rating < 0 {
+		rating = 0
+	}
+	if rating > 5 {
+		rating = 5
+	}
+	return strings.Repeat("#", rating) + strings.Repeat("-", 5-rating)
+}
+
 func getPhotoRows(photos []database.Photo) []table.Row {
 	rows := make([]table.Row, 0)
 	for _, p := range photos {
-		rows = append(rows, table.Row{p.Filename, p.Title, p.Album})
+		rows = append(rows, table.Row{p.Filename, p.Title, p.Album, ratingStars(p.Rating)})
 	}
 
 	return rows
@@ -239,6 +251,16 @@ func getAlbumTextarea() textinput.Model {
 	ti.Placeholder = "eg. city"
 	ti.SetVirtualCursor(false)
 	ti.CharLimit = 156
+	ti.SetWidth(20)
+
+	return ti
+}
+
+func getRatingTextarea() textinput.Model {
+	ti := textinput.New()
+	ti.Placeholder = "0-5"
+	ti.SetVirtualCursor(false)
+	ti.CharLimit = 1
 	ti.SetWidth(20)
 
 	return ti

@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -33,7 +34,19 @@ type photoEditedMsg struct {
 type errMsg struct{ err error }
 type photosLoadedMsg struct{ photos []database.Photo }
 
-func addPhotoCmd(store *database.Store, uploadsDir string, path string, title string, album string) tea.Cmd {
+func parseRating(value string) (int, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return 0, nil
+	}
+	rating, err := strconv.Atoi(value)
+	if err != nil || rating < 0 || rating > 5 {
+		return 0, errors.New("rating must be a number from 0 to 5.")
+	}
+	return rating, nil
+}
+
+func addPhotoCmd(store *database.Store, uploadsDir string, path string, title string, album string, rating int) tea.Cmd {
 	return func() tea.Msg {
 		err, newPath := copyPhotoToUploads(path, uploadsDir)
 		if err != nil {
@@ -48,6 +61,7 @@ func addPhotoCmd(store *database.Store, uploadsDir string, path string, title st
 			Album:    album,
 			Path:     newPath,
 			Filename: filename,
+			Rating:   rating,
 		}
 		photo, err := store.AddPhoto(context.Background(), p)
 		if err != nil {
@@ -56,7 +70,7 @@ func addPhotoCmd(store *database.Store, uploadsDir string, path string, title st
 		return photoAddedMsg{photo}
 	}
 }
-func addPhotoDirectoryCmd(store *database.Store, uploadsDir string, directoryPath string, album string) tea.Cmd {
+func addPhotoDirectoryCmd(store *database.Store, uploadsDir string, directoryPath string, album string, rating int) tea.Cmd {
 	return func() tea.Msg {
 		errs := make([]errMsg, 0)
 		photos := make([]database.Photo, 0)
@@ -80,6 +94,7 @@ func addPhotoDirectoryCmd(store *database.Store, uploadsDir string, directoryPat
 				Album:    album,
 				Path:     newPath,
 				Filename: entry.Name(),
+				Rating:   rating,
 			}
 			photo, err := store.AddPhoto(context.Background(), p)
 			if err != nil {

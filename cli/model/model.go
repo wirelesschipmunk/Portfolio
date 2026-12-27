@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	"charm.land/bubbles/v2/filepicker"
 	"charm.land/bubbles/v2/help"
@@ -40,6 +41,7 @@ type textAreaType int
 const (
 	titleTextarea textAreaType = iota
 	albumTextarea
+	ratingTextarea
 )
 
 type filepickerMode int
@@ -94,10 +96,11 @@ func InitialModel() (*database.Store, *model) {
 	}
 	log.Printf("portfolio cli using database %s", abs)
 
-	textareas := make([]textinput.Model, 2)
+	textareas := make([]textinput.Model, 3)
 
 	textareas[titleTextarea] = getTitleTextarea()
 	textareas[albumTextarea] = getAlbumTextarea()
+	textareas[ratingTextarea] = getRatingTextarea()
 
 	filepicker := getFilepicker()
 
@@ -253,6 +256,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 					m.photoTextareas[0].SetValue(m.selectedPhoto.Title)
 					m.photoTextareas[1].SetValue(m.selectedPhoto.Album)
+					m.photoTextareas[ratingTextarea].SetValue(strconv.Itoa(m.selectedPhoto.Rating))
 
 					m.disableTextarea(titleTextarea, false)
 					cmd = tea.Batch(m.setPickerMode(pickFile), m.focusTextarea(titleTextarea))
@@ -280,6 +284,13 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, cmd
 
 		case m.state == addPhotoView && !m.filepickerFocused && key.Matches(msg, defaultKeyMap.Submit):
+			rating, err := parseRating(m.photoTextareas[ratingTextarea].Value())
+			if err != nil {
+				m.filepickerErr = err
+				m.syncViewport()
+				return m, cmd
+			}
+
 			if m.filepickerMode == pickDirectory {
 				if m.selectedDirectory == "" {
 					m.filepickerErr = errors.New("select a directory.")
@@ -288,7 +299,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 
 				cmd = tea.Batch(
-					addPhotoDirectoryCmd(m.store, m.uploadsDir, m.selectedDirectory, m.photoTextareas[1].Value()),
+					addPhotoDirectoryCmd(m.store, m.uploadsDir, m.selectedDirectory, m.photoTextareas[1].Value(), rating),
 					m.clearPhotoForm(),
 				)
 			} else {
@@ -299,7 +310,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 
 				cmd = tea.Batch(
-					addPhotoCmd(m.store, m.uploadsDir, m.selectedFile, m.photoTextareas[0].Value(), m.photoTextareas[1].Value()),
+					addPhotoCmd(m.store, m.uploadsDir, m.selectedFile, m.photoTextareas[0].Value(), m.photoTextareas[1].Value(), rating),
 					m.clearPhotoForm(),
 				)
 			}
@@ -310,10 +321,18 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, cmd
 
 		case m.state == editPhotoView && !m.filepickerFocused && key.Matches(msg, defaultKeyMap.Submit):
+			rating, err := parseRating(m.photoTextareas[ratingTextarea].Value())
+			if err != nil {
+				m.filepickerErr = err
+				m.syncViewport()
+				return m, cmd
+			}
+
 			p := m.selectedPhoto
 
 			p.Title = m.photoTextareas[0].Value()
 			p.Album = m.photoTextareas[1].Value()
+			p.Rating = rating
 
 			pathChanged := false
 			if m.selectedFile != p.Path && m.selectedFile != "" {
