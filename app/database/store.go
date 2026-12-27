@@ -22,7 +22,8 @@ CREATE TABLE IF NOT EXISTS photos (
     path       TEXT    NOT NULL,
     created_at INTEGER NOT NULL,
     rating     INTEGER NOT NULL DEFAULT 0,
-    date       INTEGER NOT NULL DEFAULT 0
+    date       INTEGER NOT NULL DEFAULT 0,
+    description TEXT   NOT NULL DEFAULT ''
 );
 `
 
@@ -84,6 +85,9 @@ func migrate(db *sql.DB) error {
 	if err := addColumnIfMissing(db, "photos", "date", `date INTEGER NOT NULL DEFAULT 0`); err != nil {
 		return err
 	}
+	if err := addColumnIfMissing(db, "photos", "description", `description TEXT NOT NULL DEFAULT ''`); err != nil {
+		return err
+	}
 	_, err := db.Exec(`UPDATE photos SET date = created_at WHERE date = 0`)
 	return err
 }
@@ -124,7 +128,7 @@ func scanPhoto(scan func(dest ...any) error) (Photo, error) {
 	var p Photo
 	var createdAt, date int64
 
-	if err := scan(&p.ID, &p.Title, &p.Album, &p.Filename, &p.Path, &createdAt, &p.Rating, &date); err != nil {
+	if err := scan(&p.ID, &p.Title, &p.Album, &p.Filename, &p.Path, &createdAt, &p.Rating, &date, &p.Description); err != nil {
 		return Photo{}, err
 	}
 
@@ -139,7 +143,7 @@ func scanPhoto(scan func(dest ...any) error) (Photo, error) {
 func (s *Store) GetPhoto(ctx context.Context, id int64) (*Photo, error) {
 	p, err := scanPhoto(func(dest ...any) error {
 		return s.db.QueryRowContext(ctx,
-			`SELECT id, title, album, filename, path, created_at, rating, date FROM photos WHERE id = ?`, id).
+			`SELECT id, title, album, filename, path, created_at, rating, date, description FROM photos WHERE id = ?`, id).
 			Scan(dest...)
 	})
 
@@ -162,10 +166,10 @@ func (s *Store) AddPhoto(ctx context.Context, p Photo) (*Photo, error) {
 
 	var createdAt, date int64
 	err := s.db.QueryRowContext(ctx,
-		`INSERT INTO photos (title, album, filename, path, created_at, rating, date)
-		 VALUES (?, ?, ?, ?, ?, ?, ?)
+		`INSERT INTO photos (title, album, filename, path, created_at, rating, date, description)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 		 RETURNING id, created_at, date`,
-		p.Title, p.Album, p.Filename, p.Path, p.CreatedAt.Unix(), p.Rating, p.Date.Unix()).
+		p.Title, p.Album, p.Filename, p.Path, p.CreatedAt.Unix(), p.Rating, p.Date.Unix(), p.Description).
 		Scan(&p.ID, &createdAt, &date)
 	if err != nil {
 		return nil, err
@@ -185,11 +189,11 @@ func (s *Store) EditPhoto(ctx context.Context, p Photo) (*Photo, error) {
 
 	err := s.db.QueryRowContext(ctx,
 		`UPDATE photos
-		 SET title = ?, album = ?, filename = ?, path = ?, rating = ?,
+		 SET title = ?, album = ?, filename = ?, path = ?, rating = ?, description = ?,
 		     date = CASE WHEN ? = 0 THEN date ELSE ? END
 		 WHERE id = ?
 		 RETURNING id, created_at, rating, date`,
-		p.Title, p.Album, p.Filename, p.Path, p.Rating, dateUnix, dateUnix, p.ID).
+		p.Title, p.Album, p.Filename, p.Path, p.Rating, p.Description, dateUnix, dateUnix, p.ID).
 		Scan(&p.ID, &createdAt, &p.Rating, &date)
 	if err != nil {
 		return nil, err
@@ -202,7 +206,7 @@ func (s *Store) EditPhoto(ctx context.Context, p Photo) (*Photo, error) {
 
 func (s *Store) ListPhotos(ctx context.Context) ([]Photo, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, title, album, filename, path, created_at, rating, date FROM photos ORDER BY id`)
+		`SELECT id, title, album, filename, path, created_at, rating, date, description FROM photos ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}
