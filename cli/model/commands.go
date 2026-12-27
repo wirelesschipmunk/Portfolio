@@ -41,7 +41,7 @@ func addPhotoCmd(store *database.Store, uploadsDir string, path string, title st
 		}
 
 		pathSlice := strings.Split(newPath, "/")
-		filename := pathSlice[len(pathSlice)]
+		filename := pathSlice[len(pathSlice)-1]
 
 		p := database.Photo{
 			Title:    title,
