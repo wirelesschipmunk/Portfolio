@@ -4,6 +4,7 @@ import (
 	"flag"
 	"log"
 	"net/http"
+	"os"
 	"path/filepath"
 
 	"github.com/wirelesschipmunk/Portfolio/app/database"
@@ -40,10 +41,22 @@ func main() {
 	mux.HandleFunc("GET /{$}", gh.Adapt(index))
 	mux.HandleFunc("GET /photos", gh.Adapt(photos))
 	mux.Handle("GET /uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir(*uploadsDir))))
-	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("app/templates/static"))))
+	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir(staticDir()))))
 
 	log.Println("listening on http://localhost:8080")
 	log.Fatal(http.ListenAndServe(":8080", mux))
+}
+
+func staticDir() string {
+	for _, dir := range []string{
+		filepath.Join("app", "templates", "static"),
+		filepath.Join("templates", "static"),
+	} {
+		if info, err := os.Stat(dir); err == nil && info.IsDir() {
+			return dir
+		}
+	}
+	return filepath.Join("app", "templates", "static")
 }
 
 func index(w http.ResponseWriter, r *http.Request) (g.Node, error) {
