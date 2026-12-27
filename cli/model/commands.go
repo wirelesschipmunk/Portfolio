@@ -46,7 +46,7 @@ func parseRating(value string) (int, error) {
 	return rating, nil
 }
 
-func addPhotoCmd(store *database.Store, uploadsDir string, path string, title string, album string, rating int) tea.Cmd {
+func addPhotoCmd(store *database.Store, uploadsDir string, path string, title string, album string, rating int, description string) tea.Cmd {
 	return func() tea.Msg {
 		err, newPath := copyPhotoToUploads(path, uploadsDir)
 		if err != nil {
@@ -57,11 +57,12 @@ func addPhotoCmd(store *database.Store, uploadsDir string, path string, title st
 		filename := pathSlice[len(pathSlice)-1]
 
 		p := database.Photo{
-			Title:    title,
-			Album:    album,
-			Path:     newPath,
-			Filename: filename,
-			Rating:   rating,
+			Title:       title,
+			Album:       album,
+			Path:        newPath,
+			Filename:    filename,
+			Rating:      rating,
+			Description: description,
 		}
 		photo, err := store.AddPhoto(context.Background(), p)
 		if err != nil {
@@ -70,7 +71,7 @@ func addPhotoCmd(store *database.Store, uploadsDir string, path string, title st
 		return photoAddedMsg{photo}
 	}
 }
-func addPhotoDirectoryCmd(store *database.Store, uploadsDir string, directoryPath string, album string, rating int) tea.Cmd {
+func addPhotoDirectoryCmd(store *database.Store, uploadsDir string, directoryPath string, album string, rating int, description string) tea.Cmd {
 	return func() tea.Msg {
 		errs := make([]errMsg, 0)
 		photos := make([]database.Photo, 0)
@@ -91,10 +92,11 @@ func addPhotoDirectoryCmd(store *database.Store, uploadsDir string, directoryPat
 			}
 
 			p := database.Photo{
-				Album:    album,
-				Path:     newPath,
-				Filename: entry.Name(),
-				Rating:   rating,
+				Album:       album,
+				Path:        newPath,
+				Filename:    entry.Name(),
+				Rating:      rating,
+				Description: description,
 			}
 			photo, err := store.AddPhoto(context.Background(), p)
 			if err != nil {
@@ -226,27 +228,41 @@ func (m *model) focusPreviousTextarea() tea.Cmd {
 }
 
 func (m *model) moveFocus(delta int) tea.Cmd {
-	textareaCount := len(m.photoTextareas)
-	if textareaCount == 0 {
+	if len(m.photoTextareas) == 0 {
 		return nil
 	}
 
-	n := textareaCount + 1
-	cur := 0
-	if m.filepickerFocused {
-		cur = textareaCount
-	} else if focused, ok := m.focusedTextarea(); ok {
-		cur = int(focused)
+	const filepickerFocus = -1
+	focusOrder := []int{
+		int(titleTextarea),
+		int(albumTextarea),
+		int(descriptionTextarea),
+		filepickerFocus,
+		int(ratingTextarea),
 	}
 
+	cur := 0
+	if m.filepickerFocused {
+		cur = 3
+	} else if focused, ok := m.focusedTextarea(); ok {
+		for i, target := range focusOrder {
+			if target == int(focused) {
+				cur = i
+				break
+			}
+		}
+	}
+
+	n := len(focusOrder)
 	next := cur
 	for range n {
 		next = ((next+delta)%n + n) % n
-		if next == textareaCount {
+		target := focusOrder[next]
+		if target == filepickerFocus {
 			return m.focusFilepicker()
 		}
-		if !m.getTextareaDisabled(textAreaType(next)) {
-			return m.focusTextarea(textAreaType(next))
+		if !m.getTextareaDisabled(textAreaType(target)) {
+			return m.focusTextarea(textAreaType(target))
 		}
 	}
 	return nil

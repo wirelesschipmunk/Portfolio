@@ -33,7 +33,7 @@ const (
 	maxErrors              = 3
 	helpBarHeight          = 1
 	maxFilepickerHeight    = 10
-	filepickerChromeHeight = 9 // form fields, labels, selected file, and error row
+	filepickerChromeHeight = 10 // form fields, labels, selected file, and error row
 )
 
 type textAreaType int
@@ -42,6 +42,7 @@ const (
 	titleTextarea textAreaType = iota
 	albumTextarea
 	ratingTextarea
+	descriptionTextarea
 )
 
 type filepickerMode int
@@ -96,11 +97,12 @@ func InitialModel() (*database.Store, *model) {
 	}
 	log.Printf("portfolio cli using database %s", abs)
 
-	textareas := make([]textinput.Model, 3)
+	textareas := make([]textinput.Model, 4)
 
 	textareas[titleTextarea] = getTitleTextarea()
 	textareas[albumTextarea] = getAlbumTextarea()
 	textareas[ratingTextarea] = getRatingTextarea()
+	textareas[descriptionTextarea] = getDescriptionTextarea()
 
 	filepicker := getFilepicker()
 
@@ -257,6 +259,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.photoTextareas[0].SetValue(m.selectedPhoto.Title)
 					m.photoTextareas[1].SetValue(m.selectedPhoto.Album)
 					m.photoTextareas[ratingTextarea].SetValue(strconv.Itoa(m.selectedPhoto.Rating))
+					m.photoTextareas[descriptionTextarea].SetValue(m.selectedPhoto.Description)
 
 					m.disableTextarea(titleTextarea, false)
 					cmd = tea.Batch(m.setPickerMode(pickFile), m.focusTextarea(titleTextarea))
@@ -299,7 +302,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 
 				cmd = tea.Batch(
-					addPhotoDirectoryCmd(m.store, m.uploadsDir, m.selectedDirectory, m.photoTextareas[1].Value(), rating),
+					addPhotoDirectoryCmd(m.store, m.uploadsDir, m.selectedDirectory, m.photoTextareas[1].Value(), rating, m.photoTextareas[descriptionTextarea].Value()),
 					m.clearPhotoForm(),
 				)
 			} else {
@@ -310,7 +313,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 
 				cmd = tea.Batch(
-					addPhotoCmd(m.store, m.uploadsDir, m.selectedFile, m.photoTextareas[0].Value(), m.photoTextareas[1].Value(), rating),
+					addPhotoCmd(m.store, m.uploadsDir, m.selectedFile, m.photoTextareas[0].Value(), m.photoTextareas[1].Value(), rating, m.photoTextareas[descriptionTextarea].Value()),
 					m.clearPhotoForm(),
 				)
 			}
@@ -333,6 +336,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			p.Title = m.photoTextareas[0].Value()
 			p.Album = m.photoTextareas[1].Value()
 			p.Rating = rating
+			p.Description = m.photoTextareas[descriptionTextarea].Value()
 
 			pathChanged := false
 			if m.selectedFile != p.Path && m.selectedFile != "" {

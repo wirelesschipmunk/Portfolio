@@ -66,21 +66,24 @@ var titles = []string{
 	"Title",
 	"Album",
 	"Rating",
+	"Description",
 }
 
 // photoFormView renders the shared add/edit photo form fields and returns the
 // form content with the cursor positioned relative to it.
 func (m model) photoFormView() (string, *tea.Cursor) {
-	rows := []string{}
+	leftRows := []string{}
+	cursorX := make([]int, len(m.photoTextareas))
 	cursorY := make([]int, len(m.photoTextareas))
+	cursorSet := make([]bool, len(m.photoTextareas))
 	borderInsetX := focusedBorderStyle.GetPaddingLeft() + focusedBorderStyle.GetBorderLeftSize()
 	borderInsetY := focusedBorderStyle.GetPaddingTop() + focusedBorderStyle.GetBorderTopSize()
 
+	leftFields := []int{int(titleTextarea), int(albumTextarea), int(descriptionTextarea)}
 	y := lipgloss.Height(titles[0])
-	for i, ti := range m.photoTextareas {
-		if i < len(titles) {
-			rows = append(rows, titles[i])
-		}
+	for _, i := range leftFields {
+		ti := m.photoTextareas[i]
+		leftRows = append(leftRows, titles[i])
 
 		ti.SetWidth(width - filepickerMinWidth)
 
@@ -95,44 +98,71 @@ func (m model) photoFormView() (string, *tea.Cursor) {
 
 		row := textareaStyle.Render(ti.View()) + "\n"
 
-		rows = append(rows, row)
+		leftRows = append(leftRows, row)
+		cursorX[i] = borderInsetX
 		cursorY[i] = y + borderInsetY
+		cursorSet[i] = true
 		y += lipgloss.Height(row) + 1
 	}
 
-	if len(titles) > len(m.photoTextareas) {
-		rows = append(rows, titles[len(m.photoTextareas)])
-	}
+	leftContent := lipgloss.JoinVertical(lipgloss.Top, leftRows...)
+	leftWidth := lipgloss.Width(leftContent)
 
-	filepickerRows := []string{"File"}
+	rightRows := []string{"File"}
+	rightY := lipgloss.Height("File")
 
 	if m.filepickerErr != nil {
-		filepickerRows = append(filepickerRows, errorStyle.Render(m.filepickerErr.Error()))
+		errLine := errorStyle.Render(m.filepickerErr.Error())
+		rightRows = append(rightRows, errLine)
+		rightY += lipgloss.Height(errLine)
 	}
 
+	var filepickerView string
 	if m.filepickerFocused {
-		filepickerRows = append(filepickerRows, focusedBorderStyle.Render(m.filepicker.View()))
+		filepickerView = focusedBorderStyle.Render(m.filepicker.View())
 	} else {
-		filepickerRows = append(filepickerRows, unfocusedBorderStyle.Render(m.filepicker.View()))
+		filepickerView = unfocusedBorderStyle.Render(m.filepicker.View())
 	}
+	rightRows = append(rightRows, filepickerView)
+	rightY += lipgloss.Height(filepickerView)
+
+	const ratingWidth = 10
+	ratingStyle := unfocusedBorderStyle.Padding(0, 1)
+	if m.photoTextareas[ratingTextarea].Focused() {
+		ratingStyle = focusedBorderStyle.Padding(0, 1)
+	}
+	if m.getTextareaDisabled(ratingTextarea) {
+		ratingStyle = disabledTextareaStyle.Padding(0, 1)
+	}
+
+	ratingTi := m.photoTextareas[ratingTextarea]
+	ratingTi.SetWidth(ratingWidth)
+	ratingRow := ratingStyle.Render(ratingTi.View()) + "\n"
+
+	rightRows = append(rightRows, titles[ratingTextarea])
+	rightY += lipgloss.Height(titles[ratingTextarea])
+	rightRows = append(rightRows, ratingRow)
+	cursorX[ratingTextarea] = leftWidth + ratingStyle.GetPaddingLeft() + ratingStyle.GetBorderLeftSize()
+	cursorY[ratingTextarea] = rightY + ratingStyle.GetPaddingTop() + ratingStyle.GetBorderTopSize()
+	cursorSet[ratingTextarea] = true
 
 	content := lipgloss.JoinHorizontal(
 		lipgloss.Left,
-		lipgloss.JoinVertical(lipgloss.Top, rows...),
-		lipgloss.JoinVertical(lipgloss.Top, filepickerRows...),
+		leftContent,
+		lipgloss.JoinVertical(lipgloss.Top, rightRows...),
 	)
 
 	var cursor *tea.Cursor
 	for i := range m.photoTextareas {
 		ti := m.photoTextareas[i]
-		if ti.VirtualCursor() {
+		if !cursorSet[i] || ti.VirtualCursor() {
 			continue
 		}
 		c := ti.Cursor()
 		if c == nil {
 			continue
 		}
-		c.X += borderInsetX
+		c.X += cursorX[i]
 		c.Y += cursorY[i]
 		cursor = c
 		break
@@ -140,7 +170,6 @@ func (m model) photoFormView() (string, *tea.Cursor) {
 
 	return content, cursor
 }
-
 func (m model) AddPhotoView() tea.View {
 	form, cursor := m.photoFormView()
 	title := titleView()
@@ -261,6 +290,16 @@ func getRatingTextarea() textinput.Model {
 	ti.Placeholder = "0-5"
 	ti.SetVirtualCursor(false)
 	ti.CharLimit = 1
+	ti.SetWidth(20)
+
+	return ti
+}
+
+func getDescriptionTextarea() textinput.Model {
+	ti := textinput.New()
+	ti.Placeholder = "eg. sunrise over the city (optional)"
+	ti.SetVirtualCursor(false)
+	ti.CharLimit = 500
 	ti.SetWidth(20)
 
 	return ti
