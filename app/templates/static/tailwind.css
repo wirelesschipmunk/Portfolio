@@ -12,8 +12,6 @@
     --text-sm--line-height: calc(1.25 / 0.875);
     --text-xl: 1.25rem;
     --text-xl--line-height: calc(1.75 / 1.25);
-    --text-7xl: 4.5rem;
-    --text-7xl--line-height: 1;
     --font-weight-normal: 400;
     --font-weight-bold: 700;
     --radius-xl: 0.75rem;
@@ -340,11 +338,17 @@
   .hidden {
     display: none;
   }
+  .h-9 {
+    height: calc(var(--spacing) * 9);
+  }
   .min-h-screen {
     min-height: 100vh;
   }
   .w-1\/2 {
     width: calc(1 / 2 * 100%);
+  }
+  .w-9 {
+    width: calc(var(--spacing) * 9);
   }
   .w-auto {
     width: auto;
@@ -357,6 +361,9 @@
   }
   .max-w-\[calc\(100\%-3rem\)\] {
     max-width: calc(100% - 3rem);
+  }
+  .shrink-0 {
+    flex-shrink: 0;
   }
   .cursor-pointer {
     cursor: pointer;
@@ -423,10 +430,6 @@
   .font-mono {
     font-family: var(--font-mono);
   }
-  .text-7xl {
-    font-size: var(--text-7xl);
-    line-height: var(--tw-leading, var(--text-7xl--line-height));
-  }
   .text-sm {
     font-size: var(--text-sm);
     line-height: var(--tw-leading, var(--text-sm--line-height));
@@ -459,6 +462,9 @@
   }
   .text-ctp-mocha-subtext0 {
     color: var(--color-ctp-mocha-subtext0);
+  }
+  .text-ctp-mocha-surface2 {
+    color: var(--color-ctp-mocha-surface2);
   }
   .text-ctp-mocha-text {
     color: var(--color-ctp-mocha-text);

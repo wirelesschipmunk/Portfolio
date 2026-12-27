@@ -109,9 +109,9 @@ func photoCard(p database.Photo) g.Node {
 		h.Data("rating", strconv.Itoa(p.Rating)),
 		h.Data("date", strconv.FormatInt(p.Date.Unix(), 10)),
 		h.Span(
-			h.Class("absolute top-4 right-4 z-10 text-7xl leading-none font-normal text-ctp-mocha-yellow whitespace-nowrap pointer-events-none"),
+			h.Class("absolute top-4 right-4 z-10 flex items-center leading-none font-normal whitespace-nowrap pointer-events-none"),
 			h.Title(fmt.Sprintf("Rated %d out of 5", p.Rating)),
-			g.Text(ratingStars(p.Rating)),
+			ratingStars(p.Rating),
 		),
 
 		g.If(p.Title != "",
@@ -144,14 +144,28 @@ func photoCard(p database.Photo) g.Node {
 	)
 }
 
-func ratingStars(rating int) string {
+func ratingStars(rating int) g.Node {
 	if rating < 0 {
 		rating = 0
 	}
 	if rating > 5 {
 		rating = 5
 	}
-	return strings.Repeat("☆", 5-rating) + strings.Repeat("★", rating)
+
+	stars := make([]g.Node, 0, 5)
+	for i := range 5 {
+		class := "text-ctp-mocha-surface2"
+		if i >= 5-rating {
+			class = "text-ctp-mocha-yellow"
+		}
+		stars = append(stars, h.SVG(
+			h.Class("h-9 w-9 shrink-0 "+class),
+			g.Attr("viewBox", "0 0 24 24"),
+			g.Attr("fill", "currentColor"),
+			g.El("path", g.Attr("d", "M12 2l2.9 6.26 6.6.6-5 4.35 1.5 6.45L12 16.9 5.99 19.66l1.5-6.45-5-4.35 6.6-.6z")),
+		))
+	}
+	return g.Group(stars)
 }
 
 func formatDate(t time.Time) string {
