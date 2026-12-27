@@ -3,6 +3,7 @@ module github.com/wirelesschipmunk/Portfolio/app
 go 1.27.4
 
 require (
+	github.com/rwcarlsen/goexif v0.0.0-20190401172101-9e8deecbddbd
 	maragu.dev/gomponents v1.4.0
 	modernc.org/sqlite v1.64.0
 )
