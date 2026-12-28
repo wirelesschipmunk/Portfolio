@@ -25,7 +25,7 @@ func Home(photos []database.Photo) g.Node {
 				Navbar("/"),
 				h.Div(
 					h.Class("mx-auto w-full max-w-9/12 p-4 text-left"),
-					h.H1(h.Class("text-4xl"), g.Text("Isaac Thomas")),
+					Card(h.H1(h.Class("text-4xl"), g.Text("Isaac Thomas"))),
 
 					h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
 
