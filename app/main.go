@@ -14,8 +14,6 @@ import (
 	gh "maragu.dev/gomponents/http"
 )
 
-const title = "Isaac's Portfolio"
-
 var store *database.Store
 
 func main() {
@@ -60,8 +58,12 @@ func staticDir() string {
 }
 
 func index(w http.ResponseWriter, r *http.Request) (g.Node, error) {
+	photos, err := store.ListPhotos(r.Context())
+	if err != nil {
+		return nil, err
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	return templates.Home(title), nil
+	return templates.Home(photos), nil
 }
 
 func photos(w http.ResponseWriter, r *http.Request) (g.Node, error) {

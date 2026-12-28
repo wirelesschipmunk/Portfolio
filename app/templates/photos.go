@@ -75,7 +75,7 @@ func sortButton(sort, label string) g.Node {
 
 func PhotosGrid(items []database.Photo) g.Node {
 	cards := g.Map(items, func(p database.Photo) g.Node {
-		return photoCard(p)
+		return photoCard(p, true)
 	})
 
 	return h.Div(
@@ -85,7 +85,7 @@ func PhotosGrid(items []database.Photo) g.Node {
 	)
 }
 
-func photoCard(p database.Photo) g.Node {
+func photoCard(p database.Photo, includeCameraInfo bool) g.Node {
 	src := "/uploads/" + url.PathEscape(p.Filename)
 	spanClass := "col-span-1"
 	width, height, err := p.GetResolution()
@@ -137,7 +137,7 @@ func photoCard(p database.Photo) g.Node {
 		h.Div(
 			h.Class("relative"),
 			h.Img(h.Class("rounded-4xl w-full p-4 drop-shadow-md"), h.Src(src), h.Alt("")),
-			cameraInfoLeft(cameraInfo),
+			g.If(includeCameraInfo, cameraInfoLeft(cameraInfo)),
 			cameraInfoRight(cameraInfo),
 		),
 

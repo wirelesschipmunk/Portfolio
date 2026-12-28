@@ -1,11 +1,16 @@
 package templates
 
 import (
+	"math/rand/v2"
+
+	"github.com/wirelesschipmunk/Portfolio/app/database"
 	g "maragu.dev/gomponents"
 	h "maragu.dev/gomponents/html"
 )
 
-func Home(title string) g.Node {
+func Home(photos []database.Photo) g.Node {
+	randomPhotos := RandomFiveStarPhotos(photos)
+
 	return h.Doctype(
 		h.HTML(
 			h.Lang("en"),
@@ -14,7 +19,6 @@ func Home(title string) g.Node {
 				h.Meta(h.Name("viewport"), h.Content("width=device-width, initial-scale=1")),
 				h.Link(h.Rel("stylesheet"), h.Href(assetURL("/static/tailwind.css"))),
 				h.Script(h.Src(assetURL("/static/tilt.js")), h.Defer()),
-				h.TitleEl(g.Text(title)),
 			),
 			h.Body(
 				h.Class("animated-gradient min-h-screen font-mono subpixel-antialiased text-ctp-mocha-text"),
@@ -47,17 +51,42 @@ func Home(title string) g.Node {
 								h.Class("w-full"),
 								h.H1(h.Class("text-3xl font-bold p-1 m-1"), g.Text("Photography")),
 								h.H3(h.Class("text-xl p-1 m-1"), g.Text("I have taken thousands of photos, in many US states, and multiple countries in Europe")),
+
+								h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
+
+								h.Div(
+									h.Class("flex w-full max-h-max"),
+
+									photoCard(randomPhotos[0], false),
+									photoCard(randomPhotos[1], false),
+								),
+
+								h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
+
+								h.Div(
+									h.Class("flex w-full max-h-max justify-between"),
+
+									h.Div(
+										h.H1(h.Class("text-3xl font-bold p-1 m-1"), g.Text("My camera:")),
+										h.H3(h.Class("text-xl p-1 m-1"), g.Text("Fujifilm X-T2")),
+									),
+
+									h.Div(
+										h.Class("text-3xl font-bold p-1 m-1"),
+										link("photos", "More photos >>"),
+									),
+								),
 							),
 						),
 						Card(
 							h.Div(
 								h.Class("w-full"),
 								h.H1(h.Class("text-3xl font-bold p-1 m-1"), g.Text("Programming")),
-								h.H3(h.Class("text-xl p-1 m-1"), g.Text("Ever since I started learning programming in 2022, I have made many personal projects, and even programmed real robots")),
+								h.H3(h.Class("text-xl p-1 m-1"), g.Text("Ever since I started learning programming in 2023, I have made many personal projects, and even programmed real robots")),
 
 								h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
 
-								VideoCard("/static/videos/2025auto.mp4", "One of our 2025 robot's first four piece autonomous routines,\nwhich I helped work on."),
+								VideoCard("/static/videos/2025auto.mp4", "One of our 2025 robot's first four piece autonomous routines, which I helped program and test."),
 
 								h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
 
@@ -90,6 +119,24 @@ func Home(title string) g.Node {
 			),
 		),
 	)
+}
+
+func RandomFiveStarPhotos(photos []database.Photo) []database.Photo {
+	fiveStar := make([]database.Photo, 0)
+	for _, p := range photos {
+		if p.Rating == 5 {
+			fiveStar = append(fiveStar, p)
+		}
+	}
+
+	rand.Shuffle(len(fiveStar), func(i, j int) {
+		fiveStar[i], fiveStar[j] = fiveStar[j], fiveStar[i]
+	})
+
+	if len(fiveStar) > 2 {
+		fiveStar = fiveStar[:2]
+	}
+	return fiveStar
 }
 
 func Card(content g.Node) g.Node {
