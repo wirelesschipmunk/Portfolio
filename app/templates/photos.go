@@ -31,7 +31,7 @@ func Photos(photos []database.Photo) g.Node {
 				Navbar("/photos"),
 				h.Div(
 					h.Class("flex justify-center content-center"),
-					h.H1(h.Class("text-2xl"), g.Text("My photos")),
+					h.H1(h.Class("text-2xl"), g.Text("My photos ("+strconv.Itoa(len(photos))+")")),
 				),
 
 				h.Div(
