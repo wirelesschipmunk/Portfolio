@@ -3,3 +3,7 @@
 /data/
 /uploads/
 /app/node_modules/
+
+# Local image editor sources and backups
+*.kra
+*~
