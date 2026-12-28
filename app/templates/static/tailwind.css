@@ -12,6 +12,12 @@
     --text-sm--line-height: calc(1.25 / 0.875);
     --text-xl: 1.25rem;
     --text-xl--line-height: calc(1.75 / 1.25);
+    --text-2xl: 1.5rem;
+    --text-2xl--line-height: calc(2 / 1.5);
+    --text-3xl: 1.875rem;
+    --text-3xl--line-height: calc(2.25 / 1.875);
+    --text-4xl: 2.25rem;
+    --text-4xl--line-height: calc(2.5 / 2.25);
     --font-weight-normal: 400;
     --font-weight-bold: 700;
     --radius-xl: 0.75rem;
@@ -338,14 +344,26 @@
   .hidden {
     display: none;
   }
+  .inline-flex {
+    display: inline-flex;
+  }
+  .h-5 {
+    height: calc(var(--spacing) * 5);
+  }
   .h-9 {
     height: calc(var(--spacing) * 9);
+  }
+  .max-h-max {
+    max-height: max-content;
   }
   .min-h-screen {
     min-height: 100vh;
   }
   .w-1\/2 {
     width: calc(1 / 2 * 100%);
+  }
+  .w-5 {
+    width: calc(var(--spacing) * 5);
   }
   .w-9 {
     width: calc(var(--spacing) * 9);
@@ -359,8 +377,17 @@
   .w-full {
     width: 100%;
   }
+  .max-w-9\/12 {
+    max-width: calc(9 / 12 * 100%);
+  }
   .max-w-\[calc\(100\%-3rem\)\] {
     max-width: calc(100% - 3rem);
+  }
+  .min-w-0 {
+    min-width: 0px;
+  }
+  .flex-1 {
+    flex: 1;
   }
   .shrink-0 {
     flex-shrink: 0;
@@ -374,11 +401,17 @@
   .grid-cols-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+  .content-center {
+    align-content: center;
+  }
   .items-center {
     align-items: center;
   }
   .justify-center {
     justify-content: center;
+  }
+  .gap-2 {
+    gap: calc(var(--spacing) * 2);
   }
   .gap-4 {
     gap: calc(var(--spacing) * 4);
@@ -399,6 +432,9 @@
   }
   .rounded-xl {
     border-radius: var(--radius-xl);
+  }
+  .border-ctp-mocha-blue {
+    border-color: var(--color-ctp-mocha-blue);
   }
   .bg-ctp-mocha-crust\/80 {
     background-color: color-mix(in srgb, #11111b 80%, transparent);
@@ -429,6 +465,18 @@
   }
   .font-mono {
     font-family: var(--font-mono);
+  }
+  .text-2xl {
+    font-size: var(--text-2xl);
+    line-height: var(--tw-leading, var(--text-2xl--line-height));
+  }
+  .text-3xl {
+    font-size: var(--text-3xl);
+    line-height: var(--tw-leading, var(--text-3xl--line-height));
+  }
+  .text-4xl {
+    font-size: var(--text-4xl);
+    line-height: var(--tw-leading, var(--text-4xl--line-height));
   }
   .text-sm {
     font-size: var(--text-sm);
@@ -489,6 +537,9 @@
     filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, );
   }
   @media (hover: hover) {
+    .hover\:text-ctp-mocha-blue:hover {
+      color: var(--color-ctp-mocha-blue);
+    }
     .hover\:text-ctp-mocha-text:hover {
       color: var(--color-ctp-mocha-text);
     }
@@ -597,7 +648,6 @@
     --tilt-x: 0deg;
     --tilt-y: 0deg;
     transform: perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
-    transform-style: preserve-3d;
     transition: transform 120ms ease-out, box-shadow 120ms ease-out;
     will-change: transform;
   }
@@ -611,7 +661,6 @@
     background-position: 100% 0;
     opacity: 0;
     pointer-events: none;
-    transform: translateZ(26px);
     transition: background-position 650ms ease-out, opacity 180ms ease-out;
   }
   .photo-card:hover {
@@ -625,7 +674,6 @@
     opacity: 1;
   }
   .photo-card img {
-    transform: translateZ(24px);
     transition: transform 120ms ease-out, filter 180ms ease-out;
     cursor: zoom-in;
   }
@@ -639,7 +687,7 @@
   body.lightbox-open {
     overflow: hidden;
   }
-  body.lightbox-open .photo-card, body.lightbox-open .photo-card img {
+  body.lightbox-open .photo-card {
     transform: none;
   }
   .photo-lightbox {
