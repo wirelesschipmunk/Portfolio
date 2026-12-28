@@ -40,10 +40,57 @@ func Home(photos []database.Photo) g.Node {
 					h.Div(
 						h.Class("mx-auto flex content-center justify-center gap-4"),
 						Card(
-							h.Div(
-								h.Class("w-full"),
-								h.H1(h.Class("text-3xl font-bold p-1 m-1"), g.Text("FRC")),
-								h.H3(h.Class("text-xl p-1 m-1"), g.Text("I am a student member of 1619, Up a Creek Robotics, and have been for three years")),
+								h.Div(
+									h.Class("w-full"),
+									h.H1(h.Class("text-3xl font-bold p-1 m-1"), g.Text("FRC")),
+									h.H3(h.Class("text-xl p-1 m-1"), g.Text("I am a student member of 1619, Up a Creek Robotics, and have been for three years")),
+
+									h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
+
+									h.Div(
+											h.Class("flex w-full max-h-max gap-4"),
+
+									h.Div(
+										h.Class("flex flex-col w-1/2 gap-4"),
+										Card(
+											h.Div(
+												h.Img(h.Class("rounded-xl w-full drop-shadow-md"), h.Src(assetURL("/static/photos/2025robotnobg.png")), h.Alt("")),
+												info("Our team's 2025 Reefscape robot, Daedalus"),
+											),
+										),
+
+										h.Div(
+											h.Class("flex w-full max-h-max gap-4"),
+											Card(h.Img(h.Class("rounded-xl w-full drop-shadow-md"), h.Src(assetURL("/static/photos/reefscapelogo.jpg")), h.Alt(""))),
+											Card(h.Img(h.Class("rounded-xl w-full drop-shadow-md"), h.Src(assetURL("/static/photos/rebuiltlogo.jpg")), h.Alt(""))),
+										),
+									),
+
+									Card(
+										h.Div(
+											h.Img(h.Class("rounded-xl w-full drop-shadow-md"), h.Src(assetURL("/static/photos/2026robotnobg.png")), h.Alt("")),
+											info("Our team's 2026 Rebuilt robot, Janus"),
+										),
+									),
+
+								),
+
+								h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
+
+								h.Div(
+									h.Class("flex w-full max-h-max items-center justify-between"),
+
+									h.Div(
+										h.Class("flex w-fit max-h-max items-center"),
+										h.H3(h.Class("text-2xl font-bold p-1 m-1"), g.Text("What I do on the team:")),
+										h.H3(h.Class("text-2xl p-1 m-1"), g.Text("Software, CAD, Systems, and Drive Team")),
+									),
+
+									h.Div(
+										h.Class("text-2xl font-bold p-1 m-1"),
+										link("https://team1619.org", "team1619.org"),
+									),
+								),
 							),
 						),
 						Card(
@@ -55,7 +102,7 @@ func Home(photos []database.Photo) g.Node {
 								h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
 
 								h.Div(
-									h.Class("flex w-full max-h-max"),
+									h.Class("flex w-full max-h-max gap-4"),
 
 									photoCard(randomPhotos[0], false),
 									photoCard(randomPhotos[1], false),
@@ -64,15 +111,16 @@ func Home(photos []database.Photo) g.Node {
 								h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
 
 								h.Div(
-									h.Class("flex w-full max-h-max justify-between"),
+									h.Class("flex w-full max-h-max items-center justify-between"),
 
 									h.Div(
-										h.H1(h.Class("text-3xl font-bold p-1 m-1"), g.Text("My camera:")),
-										h.H3(h.Class("text-xl p-1 m-1"), g.Text("Fujifilm X-T2")),
+										h.Class("flex w-fit max-h-max items-center"),
+										h.H3(h.Class("text-2xl font-bold p-1 m-1"), g.Text("My camera:")),
+										h.H3(h.Class("text-2xl p-1 m-1"), g.Text("Fujifilm X-T2")),
 									),
 
 									h.Div(
-										h.Class("text-3xl font-bold p-1 m-1"),
+										h.Class("text-2xl font-bold p-1 m-1"),
 										link("photos", "More photos >>"),
 									),
 								),
@@ -141,7 +189,7 @@ func RandomFiveStarPhotos(photos []database.Photo) []database.Photo {
 
 func Card(content g.Node) g.Node {
 	return h.Div(
-		h.Class("relative flex-1 min-w-0 outline outline-ctp-mocha-blue text-ctp-mocha-text photo-card p-3.5 animated-gradient rounded-2xl"),
+		h.Class("relative flex-1 min-w-0 h-fit outline outline-ctp-mocha-blue text-ctp-mocha-text photo-card p-3.5 animated-gradient rounded-2xl"),
 		content,
 	)
 }
@@ -171,6 +219,13 @@ func info(str string) g.Node {
 	return h.Div(
 		h.Class("absolute bottom-6 left-6 z-10 max-w-[calc(100%-3rem)] rounded-xl bg-ctp-mocha-crust/80 px-3 py-2 text-xs font-normal text-ctp-mocha-text text-left space-y-0.5 pointer-events-none"),
 		h.Span(g.Text(str)),
+	)
+}
+
+func infoNode(node g.Node) g.Node {
+	return h.Div(
+		h.Class("absolute top-6 left-6 z-10 max-w-1/4 rounded-xl bg-ctp-mocha-crust/80 px-3 py-2 text-xs font-normal text-ctp-mocha-text text-left space-y-0.5"),
+		node,
 	)
 }
 
