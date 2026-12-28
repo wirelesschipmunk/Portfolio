@@ -25,7 +25,22 @@ func Home(photos []database.Photo) g.Node {
 				Navbar("/"),
 				h.Div(
 					h.Class("mx-auto w-full max-w-9/12 p-4 text-left"),
+
 					Card(h.H1(h.Class("text-4xl"), g.Text("Isaac Thomas"))),
+
+					infoNode(
+							h.Div(
+								h.Class("flex flex-row content-center items-center justify-center"),
+								h.A(h.Class("p-1 m-1 font-bold"), g.Text("cli:")),
+								charmLink("https://github.com/charmbracelet/bubbletea", "bubbletea"),
+								charmLink("https://github.com/charmbracelet/bubbles", "bubbles"),
+								charmLink("https://github.com/charmbracelet/lipgloss", "lipgloss"),
+								h.A(h.Class("p-1 m-1 font-bold"), g.Text("app:")),
+								catppuccinLink("https://github.com/catppuccin/catppuccin", "catppuccin"),
+								tailwindLink("https://github.com/tailwindlabs/tailwindcss", "tailwindcss"),
+								githubLink("https://github.com/maragudk/gomponents", "gomponents"),
+							),
+					),
 
 					h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
 
@@ -224,7 +239,7 @@ func info(str string) g.Node {
 
 func infoNode(node g.Node) g.Node {
 	return h.Div(
-		h.Class("absolute top-6 left-6 z-10 max-w-1/4 rounded-xl bg-ctp-mocha-crust/80 px-3 py-2 text-xs font-normal text-ctp-mocha-text text-left space-y-0.5"),
+		h.Class("absolute bottom-1 left-1 z-10 max-w-1/4 rounded-xl bg-ctp-mocha-crust/80 px-3 py-2 text-xs font-normal text-ctp-mocha-text text-left space-y-0.5"),
 		node,
 	)
 }
