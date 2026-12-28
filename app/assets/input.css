@@ -236,7 +236,6 @@
     --tilt-x: 0deg;
     --tilt-y: 0deg;
     transform: perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
-    transform-style: preserve-3d;
     transition: transform 120ms ease-out, box-shadow 120ms ease-out;
     will-change: transform;
   }
@@ -258,7 +257,6 @@
     background-position: 100% 0;
     opacity: 0;
     pointer-events: none;
-    transform: translateZ(26px);
     transition: background-position 650ms ease-out, opacity 180ms ease-out;
   }
 
@@ -274,7 +272,6 @@
   }
 
   .photo-card img {
-    transform: translateZ(24px);
     transition: transform 120ms ease-out, filter 180ms ease-out;
     cursor: zoom-in;
   }
@@ -292,8 +289,7 @@
     overflow: hidden;
   }
 
-  body.lightbox-open .photo-card,
-  body.lightbox-open .photo-card img {
+  body.lightbox-open .photo-card {
     transform: none;
   }
 
