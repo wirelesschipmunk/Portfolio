@@ -119,8 +119,8 @@ func Home(photos []database.Photo) g.Node {
 								h.Div(
 									h.Class("flex w-full max-h-max gap-4"),
 
-									photoCard(randomPhotos[0], false),
-									photoCard(randomPhotos[1], false),
+									g.If(len(randomPhotos) > 0, photoCard(randomPhotos[0], false)),
+									g.If(len(randomPhotos) > 1, photoCard(randomPhotos[1], false)),
 								),
 
 								h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
