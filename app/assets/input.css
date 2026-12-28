@@ -177,7 +177,7 @@
     --gradient-teal: color-mix(in oklab, var(--color-ctp-mocha-teal) 50%, var(--color-ctp-mocha-base));
     --gradient-pink: color-mix(in oklab, var(--color-ctp-mocha-pink) 50%, var(--color-ctp-mocha-base));
     background-color: var(--color-ctp-mocha-base);
-    background-image: linear-gradient(
+    --gradient-background: linear-gradient(
       120deg,
       var(--color-ctp-mocha-crust) 0%,
       var(--gradient-mauve) 10%,
@@ -191,10 +191,17 @@
       var(--gradient-mauve) 90%,
       var(--color-ctp-mocha-crust) 100%
     );
+    background-image: var(--gradient-background);
     background-attachment: fixed;
     background-repeat: no-repeat;
     background-size: 300% 300%;
     animation: gradient-drift 12s ease-in-out infinite;
+  }
+
+  body.animated-gradient {
+    background-image:
+      linear-gradient(rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.25)),
+      var(--gradient-background);
   }
 
   .sort-button {

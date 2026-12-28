@@ -317,15 +317,6 @@
   .left-6 {
     left: calc(var(--spacing) * 6);
   }
-  .z-1 {
-    z-index: 1;
-  }
-  .z-2 {
-    z-index: 2;
-  }
-  .z-7 {
-    z-index: 7;
-  }
   .z-10 {
     z-index: 10;
   }
@@ -340,12 +331,6 @@
   }
   .m-1 {
     margin: var(--spacing);
-  }
-  .m-2 {
-    margin: calc(var(--spacing) * 2);
-  }
-  .m-5 {
-    margin: calc(var(--spacing) * 5);
   }
   .mx-auto {
     margin-inline: auto;
@@ -365,23 +350,8 @@
   .inline-flex {
     display: inline-flex;
   }
-  .h-0 {
-    height: 0px;
-  }
-  .h-1 {
-    height: var(--spacing);
-  }
-  .h-3 {
-    height: calc(var(--spacing) * 3);
-  }
-  .h-4 {
-    height: calc(var(--spacing) * 4);
-  }
   .h-5 {
     height: calc(var(--spacing) * 5);
-  }
-  .h-7 {
-    height: calc(var(--spacing) * 7);
   }
   .h-9 {
     height: calc(var(--spacing) * 9);
@@ -398,17 +368,8 @@
   .w-1\/2 {
     width: calc(1 / 2 * 100%);
   }
-  .w-2 {
-    width: calc(var(--spacing) * 2);
-  }
   .w-5 {
     width: calc(var(--spacing) * 5);
-  }
-  .w-6 {
-    width: calc(var(--spacing) * 6);
-  }
-  .w-8\! {
-    width: calc(var(--spacing) * 8) !important;
   }
   .w-9 {
     width: calc(var(--spacing) * 9);
@@ -496,29 +457,14 @@
       background-color: color-mix(in oklab, var(--color-ctp-mocha-crust) 80%, transparent);
     }
   }
-  .p-0 {
-    padding: 0px;
-  }
   .p-1 {
     padding: var(--spacing);
-  }
-  .p-2 {
-    padding: calc(var(--spacing) * 2);
-  }
-  .p-3 {
-    padding: calc(var(--spacing) * 3);
   }
   .p-3\.5 {
     padding: calc(var(--spacing) * 3.5);
   }
   .p-4 {
     padding: calc(var(--spacing) * 4);
-  }
-  .p-6 {
-    padding: calc(var(--spacing) * 6);
-  }
-  .p-7 {
-    padding: calc(var(--spacing) * 7);
   }
   .px-3 {
     padding-inline: calc(var(--spacing) * 3);
@@ -675,11 +621,28 @@
       --gradient-pink: color-mix(in oklab, var(--color-ctp-mocha-pink) 50%, var(--color-ctp-mocha-base));
     }
     background-color: var(--color-ctp-mocha-base);
-    background-image: linear-gradient( 120deg, var(--color-ctp-mocha-crust) 0%, var(--gradient-mauve) 10%, var(--gradient-blue) 20%, var(--gradient-teal) 30%, var(--gradient-pink) 40%, var(--gradient-mauve) 50%, var(--gradient-blue) 60%, var(--gradient-teal) 70%, var(--gradient-pink) 80%, var(--gradient-mauve) 90%, var(--color-ctp-mocha-crust) 100% );
+    --gradient-background: linear-gradient(
+      120deg,
+      var(--color-ctp-mocha-crust) 0%,
+      var(--gradient-mauve) 10%,
+      var(--gradient-blue) 20%,
+      var(--gradient-teal) 30%,
+      var(--gradient-pink) 40%,
+      var(--gradient-mauve) 50%,
+      var(--gradient-blue) 60%,
+      var(--gradient-teal) 70%,
+      var(--gradient-pink) 80%,
+      var(--gradient-mauve) 90%,
+      var(--color-ctp-mocha-crust) 100%
+    );
+    background-image: var(--gradient-background);
     background-attachment: fixed;
     background-repeat: no-repeat;
     background-size: 300% 300%;
     animation: gradient-drift 12s ease-in-out infinite;
+  }
+  body.animated-gradient {
+    background-image: linear-gradient(rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.25)), var(--gradient-background);
   }
   .sort-button {
     cursor: pointer;
