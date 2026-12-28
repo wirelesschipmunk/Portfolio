@@ -30,6 +30,11 @@ func Photos(photos []database.Photo) g.Node {
 				h.Class("animated-gradient min-h-screen font-mono subpixel-antialiased text-ctp-mocha-text"),
 				Navbar("/photos"),
 				h.Div(
+					h.Class("flex justify-center content-center"),
+					h.H1(h.Class("text-2xl"), g.Text("My photos")),
+				),
+
+				h.Div(
 					h.Class("p-4"),
 					SortControls(),
 					PhotosGrid(photos),
