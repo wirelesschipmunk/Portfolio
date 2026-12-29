@@ -24,7 +24,7 @@ func Home(photos []database.Photo) g.Node {
 				h.Class("animated-gradient min-h-screen font-mono subpixel-antialiased text-ctp-mocha-text"),
 				Navbar("/"),
 				h.Div(
-					h.Class("mx-auto w-full max-w-9/12 p-4 text-left"),
+					h.Class("mx-auto w-full p-4 text-left"),
 
 					Card(h.H1(h.Class("text-2xl"), g.Text("Isaac Thomas"))),
 

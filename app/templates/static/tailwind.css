@@ -387,9 +387,6 @@
   .max-w-1\/4 {
     max-width: calc(1 / 4 * 100%);
   }
-  .max-w-9\/12 {
-    max-width: calc(9 / 12 * 100%);
-  }
   .max-w-\[calc\(100\%-3rem\)\] {
     max-width: calc(100% - 3rem);
   }
