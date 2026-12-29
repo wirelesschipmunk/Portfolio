@@ -279,6 +279,9 @@
   }
 }
 @layer utilities {
+  .\@container {
+    container-type: inline-size;
+  }
   .pointer-events-none {
     pointer-events: none;
   }
@@ -404,9 +407,6 @@
   }
   .grid-flow-row-dense {
     grid-auto-flow: row dense;
-  }
-  .grid-cols-4 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .flex-col {
     flex-direction: column;
@@ -554,6 +554,36 @@
     }
     .hover\:text-ctp-mocha-text:hover {
       color: var(--color-ctp-mocha-text);
+    }
+  }
+  @media (width >= 40rem) {
+    .sm\:grid-cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (width >= 48rem) {
+    .md\:grid-cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (width >= 64rem) {
+    .lg\:grid-cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (width >= 96rem) {
+    .\32 xl\:flex-row {
+      flex-direction: row;
+    }
+  }
+  @container (width < 32rem) {
+    .\@max-lg\:hidden {
+      display: none;
+    }
+  }
+  @container (width < 20rem) {
+    .\@max-xs\:hidden {
+      display: none;
     }
   }
 }

@@ -120,8 +120,8 @@ func Home(photos []database.Photo) g.Node {
 								h.Div(
 									h.Class("flex w-full max-h-max gap-4"),
 
-									g.Iff(len(randomPhotos) > 0, func() g.Node { return photoCard(randomPhotos[0], false) }),
-									g.Iff(len(randomPhotos) > 1, func() g.Node { return photoCard(randomPhotos[1], false) }),
+									g.Iff(len(randomPhotos) > 0, func() g.Node { return photoCard(randomPhotos[0]) }),
+									g.Iff(len(randomPhotos) > 1, func() g.Node { return photoCard(randomPhotos[1]) }),
 								),
 
 								h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),

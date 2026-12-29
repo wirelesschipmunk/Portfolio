@@ -75,17 +75,17 @@ func sortButton(sort, label string) g.Node {
 
 func PhotosGrid(items []database.Photo) g.Node {
 	cards := g.Map(items, func(p database.Photo) g.Node {
-		return photoCard(p, true)
+		return photoCard(p)
 	})
 
 	return h.Div(
-		h.Class("grid grid-cols-4 grid-flow-row-dense gap-4 w-auto mx-auto"),
+		h.Class("grid xs:grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 grid-flow-row-dense gap-4 w-auto mx-auto"),
 		h.Data("photo-grid", ""),
 		cards,
 	)
 }
 
-func photoCard(p database.Photo, includeCameraInfo bool) g.Node {
+func photoCard(p database.Photo) g.Node {
 	src := "/uploads/" + url.PathEscape(p.Filename)
 	spanClass := "col-span-1"
 	width, height, err := p.GetResolution()
@@ -110,12 +110,12 @@ func photoCard(p database.Photo, includeCameraInfo bool) g.Node {
 	}
 
 	return h.Div(
-		h.Class("relative font-bold outline outline-ctp-mocha-blue text-ctp-mocha-text photo-card p-3.5 animated-gradient rounded-2xl "+spanClass),
+		h.Class("@container w-full relative font-bold outline outline-ctp-mocha-blue text-ctp-mocha-text photo-card p-3.5 animated-gradient rounded-2xl "+spanClass),
 		h.Data("rating", strconv.Itoa(p.Rating)),
 		h.Data("date", strconv.FormatInt(taken.Unix(), 10)),
 		h.Data("description", p.Description),
 		h.Span(
-			h.Class("absolute top-4 right-4 z-10 flex items-center leading-none font-normal whitespace-nowrap pointer-events-none"),
+			h.Class("@max-xs:hidden absolute top-4 right-4 z-10 flex items-center leading-none font-normal whitespace-nowrap pointer-events-none"),
 			h.Title(fmt.Sprintf("Rated %d out of 5", p.Rating)),
 			ratingStars(p.Rating),
 		),
@@ -137,7 +137,7 @@ func photoCard(p database.Photo, includeCameraInfo bool) g.Node {
 		h.Div(
 			h.Class("relative"),
 			h.Img(h.Class("rounded-4xl w-full p-4 drop-shadow-md"), h.Src(src), h.Alt("")),
-			g.If(includeCameraInfo, cameraInfoLeft(cameraInfo)),
+			cameraInfoLeft(cameraInfo),
 			cameraInfoRight(cameraInfo),
 		),
 
@@ -215,7 +215,7 @@ func cameraInfoLeft(info database.CameraInfo) g.Node {
 	}
 
 	return h.Div(
-		h.Class("absolute bottom-6 left-6 z-10 max-w-[calc(100%-3rem)] rounded-xl bg-ctp-mocha-crust/80 px-3 py-2 text-xs font-normal text-ctp-mocha-text text-left space-y-0.5 pointer-events-none"),
+		h.Class("@max-lg:hidden absolute bottom-6 left-6 z-10 max-w-[calc(100%-3rem)] rounded-xl bg-ctp-mocha-crust/80 px-3 py-2 text-xs font-normal text-ctp-mocha-text text-left space-y-0.5 pointer-events-none"),
 		g.Group(lines),
 	)
 }
