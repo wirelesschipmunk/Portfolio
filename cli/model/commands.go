@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"image"
-	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -12,6 +11,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/wirelesschipmunk/Portfolio/app/database"
+	"github.com/wirelesschipmunk/Portfolio/cli/backend"
 )
 
 type photoAddedMsg struct {
@@ -46,141 +46,87 @@ func parseRating(value string) (int, error) {
 	return rating, nil
 }
 
-func addPhotoCmd(store *database.Store, uploadsDir string, path string, title string, album string, rating int, description string) tea.Cmd {
+func addPhotoCmd(b backend.Backend, path string, title string, album string, rating int, description string) tea.Cmd {
 	return func() tea.Msg {
-		err, newPath := copyPhotoToUploads(path, uploadsDir)
-		if err != nil {
-			return errMsg{err}
-		}
-
-		pathSlice := strings.Split(newPath, "/")
-		filename := pathSlice[len(pathSlice)-1]
-
 		p := database.Photo{
 			Title:       title,
 			Album:       album,
-			Path:        newPath,
-			Filename:    filename,
 			Rating:      rating,
 			Description: description,
 		}
-		photo, err := store.AddPhoto(context.Background(), p)
+		photo, err := b.AddPhoto(context.Background(), path, p)
 		if err != nil {
 			return errMsg{err}
 		}
 		return photoAddedMsg{photo}
 	}
 }
-func addPhotoDirectoryCmd(store *database.Store, uploadsDir string, directoryPath string, album string, rating int, description string) tea.Cmd {
+
+func addPhotoDirectoryCmd(b backend.Backend, directoryPath string, album string, rating int, description string) tea.Cmd {
 	return func() tea.Msg {
 		errs := make([]errMsg, 0)
 		photos := make([]database.Photo, 0)
-		entires, err := os.ReadDir(directoryPath)
+		entries, err := os.ReadDir(directoryPath)
 		if err != nil {
 			return errMsg{err}
 		}
 
-		for _, entry := range entires {
+		for _, entry := range entries {
 			if entry.IsDir() {
 				continue
 			}
 			filePath := filepath.Join(directoryPath, entry.Name())
 
-			err, newPath := copyPhotoToUploads(filePath, uploadsDir)
-			if err != nil {
-				return errMsg{err}
-			}
-
 			p := database.Photo{
 				Album:       album,
-				Path:        newPath,
-				Filename:    entry.Name(),
 				Rating:      rating,
 				Description: description,
 			}
-			photo, err := store.AddPhoto(context.Background(), p)
+			photo, err := b.AddPhoto(context.Background(), filePath, p)
 			if err != nil {
 				errs = append(errs, errMsg{err})
 				continue
 			}
 			photos = append(photos, *photo)
 		}
-		return photosDirectoryAddedMsg{photos}
+
+		if len(errs) > 0 && len(photos) == 0 {
+			return errs[0]
+		}
+		return photosDirectoryAddedMsg{photos: photos}
 	}
 }
 
-func copyPhotoToUploads(path string, uploadsDir string) (error, string) {
-	src, err := os.Open(path)
-	if err != nil {
-		return err, ""
-	}
-	defer src.Close()
-
-	if err := os.MkdirAll(uploadsDir, 0o755); err != nil {
-		return err, ""
-	}
-
-	newPath := filepath.Join(uploadsDir, filepath.Base(path))
-	dst, err := os.Create(newPath)
-	if err != nil {
-		return err, ""
-	}
-
-	if _, err := io.Copy(dst, src); err != nil {
-		dst.Close()
-		return err, ""
-	}
-	if err := dst.Close(); err != nil {
-		return err, ""
-	}
-
-	return nil, newPath
-}
-
-func editPhotoCmd(store *database.Store, photo *database.Photo, tableIndex int, uploadsDir string, pathChanged bool) tea.Cmd {
+func editPhotoCmd(b backend.Backend, photo *database.Photo, tableIndex int, replacementPath string) tea.Cmd {
 	return func() tea.Msg {
 		if photo == nil {
 			return errMsg{errors.New("no photo selected")}
 		}
 
-		if pathChanged {
-			err, newPath := copyPhotoToUploads(photo.Path, uploadsDir)
-			if err != nil {
-				return errMsg{err}
-			}
-
-			photo.Path = newPath
-
-			pathSlice := strings.Split(newPath, "/")
-			filename := pathSlice[len(pathSlice)-1]
-
-			photo.Filename = filename
-		}
-
-		photo, err := store.EditPhoto(context.Background(), *photo)
+		updated, err := b.EditPhoto(context.Background(), *photo, replacementPath)
 		if err != nil {
 			return errMsg{err}
 		}
-		return photoEditedMsg{index: tableIndex, newPhoto: *photo}
+		return photoEditedMsg{index: tableIndex, newPhoto: *updated}
 	}
 }
 
-func deletePhotoCmd(store *database.Store, photo *database.Photo) tea.Cmd {
+func deletePhotoCmd(b backend.Backend, photo *database.Photo) tea.Cmd {
 	return func() tea.Msg {
 		if photo == nil {
 			return errMsg{errors.New("no photo selected")}
 		}
 
-		if err := store.DeletePhoto(context.Background(), photo.ID); err != nil {
+		if err := b.DeletePhoto(context.Background(), *photo); err != nil {
 			return errMsg{err}
 		}
 		return photoDeletedMsg{id: photo.ID}
 	}
 }
 
-func loadPhotosCmd(store *database.Store) tea.Cmd {
+func loadPhotosCmd(b backend.Backend) tea.Cmd {
 	return func() tea.Msg {
-		photos, err := store.ListPhotos(context.Background())
+		photos, err := b.ListPhotos(context.Background())
 		if err != nil {
 			return errMsg{err}
 		}
@@ -274,9 +220,17 @@ type photoPreviewLoadedMsg struct {
 	err  error
 }
 
-func loadPreviewImage(p database.Photo) tea.Cmd {
+func loadPreviewImage(b backend.Backend, p database.Photo) tea.Cmd {
 	return func() tea.Msg {
-		img, err := p.GetImage()
+		img, err := b.LoadImage(context.Background(), p)
 		return photoPreviewLoadedMsg{path: p.Path, img: img, err: err}
+	}
+}
+
+func loadLocalPreviewImage(path string) tea.Cmd {
+	return func() tea.Msg {
+		p := database.Photo{Path: path}
+		img, err := p.GetImage()
+		return photoPreviewLoadedMsg{path: path, img: img, err: err}
 	}
 }

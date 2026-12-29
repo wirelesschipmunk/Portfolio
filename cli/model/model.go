@@ -2,11 +2,8 @@ package model
 
 import (
 	"errors"
-	"flag"
 	"image"
-	"log"
 	"os"
-	"path/filepath"
 	"strconv"
 
 	"charm.land/bubbles/v2/filepicker"
@@ -18,6 +15,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/wirelesschipmunk/Portfolio/app/database"
+	"github.com/wirelesschipmunk/Portfolio/cli/backend"
 )
 
 type state int
@@ -53,8 +51,7 @@ const (
 )
 
 type model struct {
-	store         *database.Store
-	uploadsDir    string
+	backend       backend.Backend
 	photos        []database.Photo
 	selectedPhoto *database.Photo
 
@@ -81,22 +78,7 @@ type model struct {
 	errLog []errMsg
 }
 
-func InitialModel() (*database.Store, *model) {
-	dbPath := flag.String("db", database.DefaultPath(), "path to the SQLite database")
-	uploadsDir := flag.String("uploads", "uploads", "path to the uploads directory")
-	flag.Parse()
-
-	store, err := database.OpenStore(*dbPath)
-	if err != nil {
-		log.Fatalf("open database: %v", err)
-	}
-
-	abs, err := filepath.Abs(*dbPath)
-	if err != nil {
-		abs = *dbPath
-	}
-	log.Printf("portfolio cli using database %s", abs)
-
+func InitialModel(b backend.Backend) *model {
 	textareas := make([]textinput.Model, 4)
 
 	textareas[titleTextarea] = getTitleTextarea()
@@ -107,28 +89,24 @@ func InitialModel() (*database.Store, *model) {
 	filepicker := getFilepicker()
 
 	m := &model{
-		store, *uploadsDir, make([]database.Photo, 0), nil,
-
-		getPhotoTable(),
-
-		filepicker,
-		"",
-		"",
-		nil,
-		false,
-		pickFile,
-
-		textareas,
-		make([]bool, len(textareas)),
-
-		viewport.New(viewport.WithWidth(80), viewport.WithHeight(24)),
-		nil,
-		"",
-
-		help.New(),
-
-		tableView,
-		make([]errMsg, 0),
+		backend:                b,
+		photos:                 make([]database.Photo, 0),
+		selectedPhoto:          nil,
+		photoTable:             getPhotoTable(),
+		filepicker:             filepicker,
+		selectedFile:           "",
+		selectedDirectory:      "",
+		filepickerErr:          nil,
+		filepickerFocused:      false,
+		filepickerMode:         pickFile,
+		photoTextareas:         textareas,
+		disabledPhotoTextareas: make([]bool, len(textareas)),
+		viewport:               viewport.New(viewport.WithWidth(80), viewport.WithHeight(24)),
+		previewImage:           nil,
+		previewImagePath:       "",
+		help:                   help.New(),
+		state:                  tableView,
+		errLog:                 make([]errMsg, 0),
 	}
 
 	m.setPickerMode(pickFile)
@@ -136,11 +114,11 @@ func InitialModel() (*database.Store, *model) {
 	m.setPhotoRows(m.photos)
 	m.syncViewport()
 
-	return store, m
+	return m
 }
 
 func (m model) Init() tea.Cmd {
-	return tea.Batch(loadPhotosCmd(m.store), m.filepicker.Init())
+	return tea.Batch(loadPhotosCmd(m.backend), m.filepicker.Init())
 }
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -185,7 +163,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.state == tableView && m.selectedPhoto != nil && m.selectedPhoto.ID == msg.newPhoto.ID &&
 			m.previewImagePath != m.previewImageTargetPath() {
 			m.resetPreview()
-			cmd = loadPreviewImage(msg.newPhoto)
+			cmd = loadPreviewImage(m.backend, msg.newPhoto)
 		}
 		m.syncViewport()
 		return m, cmd
@@ -280,7 +258,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 		case m.state == deletePhotoView && key.Matches(msg, defaultKeyMap.ConfirmDeletePhoto):
-			cmd = deletePhotoCmd(m.store, m.selectedPhoto)
+			cmd = deletePhotoCmd(m.backend, m.selectedPhoto)
 
 			m.state = tableView
 			m.syncViewport()
@@ -302,7 +280,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 
 				cmd = tea.Batch(
-					addPhotoDirectoryCmd(m.store, m.uploadsDir, m.selectedDirectory, m.photoTextareas[1].Value(), rating, m.photoTextareas[descriptionTextarea].Value()),
+					addPhotoDirectoryCmd(m.backend, m.selectedDirectory, m.photoTextareas[1].Value(), rating, m.photoTextareas[descriptionTextarea].Value()),
 					m.clearPhotoForm(),
 				)
 			} else {
@@ -313,7 +291,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 
 				cmd = tea.Batch(
-					addPhotoCmd(m.store, m.uploadsDir, m.selectedFile, m.photoTextareas[0].Value(), m.photoTextareas[1].Value(), rating, m.photoTextareas[descriptionTextarea].Value()),
+					addPhotoCmd(m.backend, m.selectedFile, m.photoTextareas[0].Value(), m.photoTextareas[1].Value(), rating, m.photoTextareas[descriptionTextarea].Value()),
 					m.clearPhotoForm(),
 				)
 			}
@@ -331,21 +309,20 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, cmd
 			}
 
-			p := m.selectedPhoto
+			p := *m.selectedPhoto
 
 			p.Title = m.photoTextareas[0].Value()
 			p.Album = m.photoTextareas[1].Value()
 			p.Rating = rating
 			p.Description = m.photoTextareas[descriptionTextarea].Value()
 
-			pathChanged := false
-			if m.selectedFile != p.Path && m.selectedFile != "" {
-				pathChanged = true
-				p.Path = m.selectedFile
+			replacementPath := ""
+			if m.selectedFile != "" && m.selectedFile != p.Path {
+				replacementPath = m.selectedFile
 			}
 
 			cmd = tea.Batch(
-				editPhotoCmd(m.store, p, m.photoTable.Cursor(), m.uploadsDir, pathChanged),
+				editPhotoCmd(m.backend, &p, m.photoTable.Cursor(), replacementPath),
 				m.clearPhotoForm(),
 			)
 
@@ -409,7 +386,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			if oldSelectedPhoto == nil || oldSelectedPhoto.ID != m.selectedPhoto.ID {
 				m.resetPreview()
-				cmd = tea.Batch(cmd, loadPreviewImage(*m.selectedPhoto))
+				cmd = tea.Batch(cmd, loadPreviewImage(m.backend, *m.selectedPhoto))
 			}
 		} else {
 			m.selectedPhoto = nil
@@ -453,7 +430,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.selectedDirectory = ""
 				m.resetPreview()
 
-				cmd = tea.Batch(cmd, m.focusTextarea(titleTextarea), loadPreviewImage(database.Photo{Path: path}))
+				cmd = tea.Batch(cmd, m.focusTextarea(titleTextarea), loadLocalPreviewImage(path))
 			}
 		}
 
@@ -532,7 +509,7 @@ func (m *model) restoreTableSelection() tea.Cmd {
 	}
 	m.selectedPhoto = &m.photos[cursor]
 	m.resetPreview()
-	return loadPreviewImage(*m.selectedPhoto)
+	return loadPreviewImage(m.backend, *m.selectedPhoto)
 }
 
 func (m model) previewImageTargetPath() string {
