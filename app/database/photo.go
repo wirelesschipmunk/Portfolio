@@ -16,15 +16,15 @@ import (
 )
 
 type Photo struct {
-	ID          int64
-	Title       string
-	Album       string
-	Path        string
-	Filename    string
-	CreatedAt   time.Time
-	Date        time.Time
-	Rating      int // Out of 5 stars.
-	Description string
+	ID          int64     `json:"id"`
+	Title       string    `json:"title"`
+	Album       string    `json:"album"`
+	Path        string    `json:"path"`
+	Filename    string    `json:"filename"`
+	CreatedAt   time.Time `json:"created_at"`
+	Date        time.Time `json:"date"`
+	Rating      int       `json:"rating"` // Out of 5 stars.
+	Description string    `json:"description"`
 }
 
 type CameraInfo struct {

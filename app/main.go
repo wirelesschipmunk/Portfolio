@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/wirelesschipmunk/Portfolio/app/admin"
 	"github.com/wirelesschipmunk/Portfolio/app/database"
 	"github.com/wirelesschipmunk/Portfolio/app/templates"
 
@@ -19,6 +20,7 @@ var store *database.Store
 func main() {
 	dbPath := flag.String("db", database.DefaultPath(), "path to the SQLite database")
 	uploadsDir := flag.String("uploads", "uploads", "path to the uploads directory")
+	adminToken := flag.String("admin-token", os.Getenv("PORTFOLIO_ADMIN_TOKEN"), "bearer token for the admin API (empty disables it)")
 	flag.Parse()
 
 	s, err := database.OpenStore(*dbPath)
@@ -40,6 +42,13 @@ func main() {
 	mux.HandleFunc("GET /photos", gh.Adapt(photos))
 	mux.Handle("GET /uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir(*uploadsDir))))
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir(staticDir()))))
+
+	if *adminToken != "" {
+		admin.NewHandler(s, *uploadsDir, *adminToken).Register(mux)
+		log.Println("admin API enabled at /admin/")
+	} else {
+		log.Println("admin API disabled (set PORTFOLIO_ADMIN_TOKEN or -admin-token)")
+	}
 
 	log.Println("listening on http://localhost:8080")
 	log.Fatal(http.ListenAndServe(":8080", mux))
