@@ -45,16 +45,16 @@ func Home(photos []database.Photo) g.Node {
 
 					h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
 
-					h.A(h.Class("text-base"), g.Text("I'm a 16 year old software developer and photographer from Colorado")),
+					// h.A(h.Class("text-base"), g.Text("I'm a 16 year old software developer and photographer from Colorado")),
+					//
+					// h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
 
-					h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
-
-					h.A(h.Class("text-lg"), g.Text("What I've done: ")),
+					h.A(h.Class("text-lg"), g.Text("I'm a 16 year old software developer and photographer from Colorado -- here's what I've done: ")),
 
 					h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
 
 					h.Div(
-						h.Class("mx-auto flex content-center justify-center gap-4"),
+						h.Class("mx-auto flex flex-col 2xl:flex-row content-center justify-center gap-4"),
 						Card(
 								h.Div(
 									h.Class("w-full"),
