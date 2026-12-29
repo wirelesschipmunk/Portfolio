@@ -31,7 +31,7 @@ func Photos(photos []database.Photo) g.Node {
 				Navbar("/photos"),
 				h.Div(
 					h.Class("flex justify-center content-center"),
-					h.H1(h.Class("text-2xl"), g.Text("My photos ("+strconv.Itoa(len(photos))+")")),
+					h.H1(h.Class("text-lg"), g.Text("My photos ("+strconv.Itoa(len(photos))+")")),
 				),
 
 				h.Div(
@@ -121,15 +121,15 @@ func photoCard(p database.Photo, includeCameraInfo bool) g.Node {
 		),
 
 		g.If(p.Title != "",
-			h.H1(h.Class("text-xl w-1/2 p-1 m-1"), g.Text(p.Title+" / "+p.Album)),
+			h.H1(h.Class("text-base w-1/2 p-1 m-1"), g.Text(p.Title+" / "+p.Album)),
 		),
 		g.If(p.Title == "",
-			h.H1(h.Class("text-xl w-1/2 p-1 m-1"), g.Text("No title")),
+			h.H1(h.Class("text-base w-1/2 p-1 m-1"), g.Text("No title")),
 		),
 
 		g.If(!taken.IsZero(),
 			h.Span(
-				h.Class("text-sm w-1/2 p-1 m-1 font-normal text-ctp-mocha-subtext0 pointer-events-none"),
+				h.Class("text-xs w-1/2 p-1 m-1 font-normal text-ctp-mocha-subtext0 pointer-events-none"),
 				g.Text("Date taken: "+formatDate(taken)),
 			),
 		),
@@ -142,10 +142,10 @@ func photoCard(p database.Photo, includeCameraInfo bool) g.Node {
 		),
 
 		// g.If(p.Album != "",
-		// 	h.H1(h.Class("text-xl w-1/2 p-1 m-1"), g.Text(p.Album)),
+		// 	h.H1(h.Class("text-base w-1/2 p-1 m-1"), g.Text(p.Album)),
 		// ),
 		// g.If(p.Album == "",
-		// 	h.H1(h.Class("text-xl w-1/2 p-1 m-1"), g.Text("No album")),
+		// 	h.H1(h.Class("text-base w-1/2 p-1 m-1"), g.Text("No album")),
 		// ),
 	)
 }

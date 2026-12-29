@@ -26,29 +26,29 @@ func Home(photos []database.Photo) g.Node {
 				h.Div(
 					h.Class("mx-auto w-full max-w-9/12 p-4 text-left"),
 
-					Card(h.H1(h.Class("text-4xl"), g.Text("Isaac Thomas"))),
+					Card(h.H1(h.Class("text-2xl"), g.Text("Isaac Thomas"))),
 
-					infoNode(
-							h.Div(
-								h.Class("flex flex-row content-center items-center justify-center"),
-								h.A(h.Class("p-1 m-1 font-bold"), g.Text("cli:")),
-								charmLink("https://github.com/charmbracelet/bubbletea", "bubbletea"),
-								charmLink("https://github.com/charmbracelet/bubbles", "bubbles"),
-								charmLink("https://github.com/charmbracelet/lipgloss", "lipgloss"),
-								h.A(h.Class("p-1 m-1 font-bold"), g.Text("app:")),
-								catppuccinLink("https://github.com/catppuccin/catppuccin", "catppuccin"),
-								tailwindLink("https://github.com/tailwindlabs/tailwindcss", "tailwindcss"),
-								githubLink("https://github.com/maragudk/gomponents", "gomponents"),
-							),
-					),
-
-					h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
-
-					h.A(h.Class("text-xl"), g.Text("I'm a 16 year old software developer and photographer from Colorado")),
+					// infoNode(
+					// 		h.Div(
+					// 			h.Class("flex flex-row content-center items-center justify-center"),
+					// 			h.A(h.Class("p-1 m-1 font-bold"), g.Text("cli:")),
+					// 			charmLink("https://github.com/charmbracelet/bubbletea", "bubbletea"),
+					// 			charmLink("https://github.com/charmbracelet/bubbles", "bubbles"),
+					// 			charmLink("https://github.com/charmbracelet/lipgloss", "lipgloss"),
+					// 			h.A(h.Class("p-1 m-1 font-bold"), g.Text("app:")),
+					// 			catppuccinLink("https://github.com/catppuccin/catppuccin", "catppuccin"),
+					// 			tailwindLink("https://github.com/tailwindlabs/tailwindcss", "tailwindcss"),
+					// 			githubLink("https://github.com/maragudk/gomponents", "gomponents"),
+					// 		),
+					// ),
 
 					h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
 
-					h.A(h.Class("text-2xl"), g.Text("What I've done: ")),
+					h.A(h.Class("text-base"), g.Text("I'm a 16 year old software developer and photographer from Colorado")),
+
+					h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
+
+					h.A(h.Class("text-lg"), g.Text("What I've done: ")),
 
 					h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
 
@@ -57,8 +57,8 @@ func Home(photos []database.Photo) g.Node {
 						Card(
 								h.Div(
 									h.Class("w-full"),
-									h.H1(h.Class("text-3xl font-bold p-1 m-1"), g.Text("FRC")),
-									h.H3(h.Class("text-xl p-1 m-1"), g.Text("I am a student member of 1619, Up a Creek Robotics, and have been for three years")),
+									h.H1(h.Class("text-xl font-bold p-1 m-1"), g.Text("FRC")),
+									h.H3(h.Class("text-base p-1 m-1"), g.Text("I am a student member of 1619, Up a Creek Robotics, and have been for three years")),
 
 									h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
 
@@ -97,12 +97,12 @@ func Home(photos []database.Photo) g.Node {
 
 									h.Div(
 										h.Class("flex w-fit max-h-max items-center"),
-										h.H3(h.Class("text-2xl font-bold p-1 m-1"), g.Text("What I do on the team:")),
-										h.H3(h.Class("text-2xl p-1 m-1"), g.Text("Software, CAD, Systems, and Drive Team")),
+										h.H3(h.Class("text-lg font-bold p-1 m-1"), g.Text("What I do on the team:")),
+										h.H3(h.Class("text-lg p-1 m-1"), g.Text("Software, CAD, Systems, and Drive Team")),
 									),
 
 									h.Div(
-										h.Class("text-2xl font-bold p-1 m-1"),
+										h.Class("text-lg font-bold p-1 m-1"),
 										link("https://team1619.org", "team1619.org"),
 									),
 								),
@@ -111,8 +111,8 @@ func Home(photos []database.Photo) g.Node {
 						Card(
 							h.Div(
 								h.Class("w-full"),
-								h.H1(h.Class("text-3xl font-bold p-1 m-1"), g.Text("Photography")),
-								h.H3(h.Class("text-xl p-1 m-1"), g.Text("I have taken thousands of photos, in many US states, and multiple countries in Europe")),
+								h.H1(h.Class("text-xl font-bold p-1 m-1"), g.Text("Photography")),
+								h.H3(h.Class("text-base p-1 m-1"), g.Text("I have taken thousands of photos, in many US states, and multiple countries in Europe")),
 
 								h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
 
@@ -130,12 +130,12 @@ func Home(photos []database.Photo) g.Node {
 
 									h.Div(
 										h.Class("flex w-fit max-h-max items-center"),
-										h.H3(h.Class("text-2xl font-bold p-1 m-1"), g.Text("My camera:")),
-										h.H3(h.Class("text-2xl p-1 m-1"), g.Text("Fujifilm X-T2")),
+										h.H3(h.Class("text-lg font-bold p-1 m-1"), g.Text("My camera:")),
+										h.H3(h.Class("text-lg p-1 m-1"), g.Text("Fujifilm X-T2")),
 									),
 
 									h.Div(
-										h.Class("text-2xl font-bold p-1 m-1"),
+										h.Class("text-lg font-bold p-1 m-1"),
 										link("photos", "More photos >>"),
 									),
 								),
@@ -144,8 +144,8 @@ func Home(photos []database.Photo) g.Node {
 						Card(
 							h.Div(
 								h.Class("w-full"),
-								h.H1(h.Class("text-3xl font-bold p-1 m-1"), g.Text("Programming")),
-								h.H3(h.Class("text-xl p-1 m-1"), g.Text("Ever since I started learning programming in 2023, I have made many personal projects, and even programmed real robots")),
+								h.H1(h.Class("text-xl font-bold p-1 m-1"), g.Text("Programming")),
+								h.H3(h.Class("text-base p-1 m-1"), g.Text("Ever since I started learning programming in 2023, I have made many personal projects, and even programmed real robots")),
 
 								h.Hr(h.Class("mx-auto border-ctp-mocha-blue my-4")),
 
@@ -157,7 +157,7 @@ func Home(photos []database.Photo) g.Node {
 									h.Class("flex w-full max-h-max"),
 
 									h.Div(
-										h.H1(h.Class("text-3xl font-bold p-1 m-1"), g.Text("Other projects")),
+										h.H1(h.Class("text-xl font-bold p-1 m-1"), g.Text("Other projects")),
 										githubLink("https://github.com/wirelesschipmunk/Wave-Function-Collapse", "wfc - wave function collape procedural generation algorithm in godot"),
 										githubLink("https://github.com/wirelesschipmunk/gowordle", "gowordle - wordle in the terminal using the golang charm.sh libraries"),
 										githubLink("https://github.com/wirelesschipmunk/gotype", "gotype - monkeytype inspired typing test in the terminal using golang charm.sh libraries"),
@@ -165,7 +165,7 @@ func Home(photos []database.Photo) g.Node {
 									),
 
 									h.Div(
-										h.H1(h.Class("text-3xl font-bold p-1 m-1"), g.Text("Favorite technologies")),
+										h.H1(h.Class("text-xl font-bold p-1 m-1"), g.Text("Favorite technologies")),
 										charmLink("https://github.com/charmbracelet/bubbletea", "bubbletea"),
 										charmLink("https://github.com/charmbracelet/bubbles", "bubbles"),
 										charmLink("https://github.com/charmbracelet/lipgloss", "lipgloss"),
