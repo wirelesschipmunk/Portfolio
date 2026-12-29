@@ -1,6 +1,7 @@
 package templates
 
 import (
+	"log"
 	"math/rand/v2"
 
 	"github.com/wirelesschipmunk/Portfolio/app/database"
@@ -9,7 +10,7 @@ import (
 )
 
 func Home(photos []database.Photo) g.Node {
-	randomPhotos := RandomFiveStarPhotos(photos)
+	randomPhotos := RandomVerticalFiveStarPhotos(photos)
 
 	return h.Doctype(
 		h.HTML(
@@ -184,22 +185,30 @@ func Home(photos []database.Photo) g.Node {
 	)
 }
 
-func RandomFiveStarPhotos(photos []database.Photo) []database.Photo {
-	fiveStar := make([]database.Photo, 0)
+func RandomVerticalFiveStarPhotos(photos []database.Photo) []database.Photo {
+	verticalFiveStar := make([]database.Photo, 0)
 	for _, p := range photos {
-		if p.Rating == 5 {
-			fiveStar = append(fiveStar, p)
+		if p.Rating != 5 {
+			continue
+		}
+		width, height, err := p.GetResolution()
+		if err != nil {
+			log.Printf("photo %q (%s): failed to read resolution: %v", p.Title, p.Filename, err)
+			continue
+		}
+		if height > width {
+			verticalFiveStar = append(verticalFiveStar, p)
 		}
 	}
 
-	rand.Shuffle(len(fiveStar), func(i, j int) {
-		fiveStar[i], fiveStar[j] = fiveStar[j], fiveStar[i]
+	rand.Shuffle(len(verticalFiveStar), func(i, j int) {
+		verticalFiveStar[i], verticalFiveStar[j] = verticalFiveStar[j], verticalFiveStar[i]
 	})
 
-	if len(fiveStar) > 2 {
-		fiveStar = fiveStar[:2]
+	if len(verticalFiveStar) > 2 {
+		verticalFiveStar = verticalFiveStar[:2]
 	}
-	return fiveStar
+	return verticalFiveStar
 }
 
 func Card(content g.Node) g.Node {
