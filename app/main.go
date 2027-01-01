@@ -16,6 +16,8 @@ import (
 	gh "maragu.dev/gomponents/http"
 )
 
+// test
+
 var store *database.Store
 
 func main() {
