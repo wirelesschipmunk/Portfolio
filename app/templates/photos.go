@@ -78,7 +78,7 @@ func PhotosGrid(items []database.Photo) g.Node {
 	})
 
 	return h.Div(
-		h.Class("grid xs:grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 grid-flow-row-dense gap-4 w-auto mx-auto"),
+		h.Class("grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 min-[56rem]:grid-cols-3 lg:grid-cols-4 3xl:grid-cols-5 grid-flow-row-dense gap-4 w-auto mx-auto"),
 		h.Data("photo-grid", ""),
 		cards,
 	)
@@ -89,7 +89,7 @@ func photoCard(p database.Photo) g.Node {
 	spanClass := "col-span-1"
 	width, height, ok := p.Resolution()
 	if ok && width > height {
-		spanClass = "col-span-2"
+		spanClass += " md:col-span-2"
 	}
 
 	var cameraInfo database.CameraInfo
