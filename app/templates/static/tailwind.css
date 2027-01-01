@@ -342,6 +342,9 @@
   .my-4 {
     margin-block: calc(var(--spacing) * 4);
   }
+  .contents {
+    display: contents;
+  }
   .flex {
     display: flex;
   }
