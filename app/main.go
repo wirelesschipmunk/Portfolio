@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"log"
 	"net/http"
@@ -76,6 +77,7 @@ func index(w http.ResponseWriter, r *http.Request) (g.Node, error) {
 	if err != nil {
 		return nil, err
 	}
+	photos = ensurePhotoMetadata(r.Context(), photos)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	return templates.Home(photos), nil
 }
@@ -85,6 +87,47 @@ func photos(w http.ResponseWriter, r *http.Request) (g.Node, error) {
 	if err != nil {
 		return nil, err
 	}
+	photos = ensurePhotoMetadata(r.Context(), photos)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	return templates.Photos(photos), nil
+}
+
+func ensurePhotoMetadata(ctx context.Context, photos []database.Photo) []database.Photo {
+	for i := range photos {
+		p := &photos[i]
+		changed := false
+
+		if p.Width == 0 || p.Height == 0 {
+			if w, h, err := p.GetResolution(); err == nil {
+				p.Width, p.Height = w, h
+				changed = true
+			}
+		}
+
+		if !p.CameraInfoLoaded {
+			if info, err := p.GetCameraInfo(); err == nil {
+				p.CameraMake = info.Make
+				p.CameraModel = info.Model
+				p.LensModel = info.LensModel
+				p.Aperture = info.Aperture
+				p.ShutterSpeed = info.ShutterSpeed
+				p.ISO = info.ISO
+				p.FocalLength = info.FocalLength
+				p.CameraDateTaken = info.DateTaken
+				p.CameraInfoLoaded = true
+				changed = true
+			} else {
+				// Mark as loaded to avoid repeated file reads for photos without EXIF.
+				p.CameraInfoLoaded = true
+				changed = true
+			}
+		}
+
+		if changed {
+			if err := store.UpdatePhotoMetadata(ctx, *p); err != nil {
+				log.Printf("photo %d: failed to persist metadata: %v", p.ID, err)
+			}
+		}
+	}
+	return photos
 }

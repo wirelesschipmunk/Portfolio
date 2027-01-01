@@ -25,6 +25,18 @@ type Photo struct {
 	Date        time.Time `json:"date"`
 	Rating      int       `json:"rating"` // Out of 5 stars.
 	Description string    `json:"description"`
+
+	Width              int       `json:"width"`
+	Height             int       `json:"height"`
+	CameraMake         string    `json:"camera_make"`
+	CameraModel        string    `json:"camera_model"`
+	LensModel          string    `json:"lens_model"`
+	Aperture           string    `json:"aperture"`
+	ShutterSpeed       string    `json:"shutter_speed"`
+	ISO                string    `json:"iso"`
+	FocalLength        string    `json:"focal_length"`
+	CameraDateTaken    time.Time `json:"camera_date_taken"`
+	CameraInfoLoaded   bool      `json:"camera_info_loaded"`
 }
 
 type CameraInfo struct {
@@ -56,7 +68,7 @@ func (p Photo) GetImage() (image.Image, error) {
 	return img, nil
 }
 
-func (p Photo) GetResolution() (width, height int, err error) {
+func (p Photo) readResolutionFromFile() (width, height int, err error) {
 	f, err := os.Open(p.Path)
 	if err != nil {
 		return 0, 0, err
@@ -68,6 +80,24 @@ func (p Photo) GetResolution() (width, height int, err error) {
 		return 0, 0, err
 	}
 	return cfg.Width, cfg.Height, nil
+}
+
+func (p Photo) GetResolution() (width, height int, err error) {
+	if p.Width > 0 && p.Height > 0 {
+		return p.Width, p.Height, nil
+	}
+	return p.readResolutionFromFile()
+}
+
+func (p Photo) Resolution() (width, height int, ok bool) {
+	if p.Width > 0 && p.Height > 0 {
+		return p.Width, p.Height, true
+	}
+	w, h, err := p.readResolutionFromFile()
+	if err != nil {
+		return 0, 0, false
+	}
+	return w, h, true
 }
 
 func (p Photo) withExif(fn func(*exif.Exif) error) error {
@@ -217,9 +247,23 @@ func flashName(v int) string {
 	}
 }
 
-// GetCameraInfo reads the EXIF metadata from the photo file and returns all
-// available camera settings.
+// GetCameraInfo reads camera settings from the photo row when available.
+// It falls back to EXIF only when the row has not been populated yet.
 func (p Photo) GetCameraInfo() (CameraInfo, error) {
+	if p.CameraInfoLoaded {
+		info := CameraInfo{
+			Make:         p.CameraMake,
+			Model:        p.CameraModel,
+			LensModel:    p.LensModel,
+			Aperture:     p.Aperture,
+			ShutterSpeed: p.ShutterSpeed,
+			ISO:          p.ISO,
+			FocalLength:  p.FocalLength,
+			DateTaken:    p.CameraDateTaken,
+		}
+		return info, nil
+	}
+
 	var info CameraInfo
 	err := p.withExif(func(x *exif.Exif) error {
 		info.Make, _ = exifString(x, exif.Make)
@@ -276,6 +320,9 @@ func (p Photo) GetCameraInfo() (CameraInfo, error) {
 }
 
 func (p Photo) GetDateTaken() (time.Time, error) {
+	if !p.CameraDateTaken.IsZero() {
+		return p.CameraDateTaken, nil
+	}
 	var out time.Time
 	err := p.withExif(func(x *exif.Exif) error {
 		var err error

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -23,7 +24,18 @@ CREATE TABLE IF NOT EXISTS photos (
     created_at INTEGER NOT NULL,
     rating     INTEGER NOT NULL DEFAULT 0,
     date       INTEGER NOT NULL DEFAULT 0,
-    description TEXT   NOT NULL DEFAULT ''
+    description TEXT   NOT NULL DEFAULT '',
+    width      INTEGER NOT NULL DEFAULT 0,
+    height     INTEGER NOT NULL DEFAULT 0,
+    camera_make TEXT NOT NULL DEFAULT '',
+    camera_model TEXT NOT NULL DEFAULT '',
+    lens_model TEXT NOT NULL DEFAULT '',
+    aperture   TEXT NOT NULL DEFAULT '',
+    shutter_speed TEXT NOT NULL DEFAULT '',
+    iso        TEXT NOT NULL DEFAULT '',
+    focal_length TEXT NOT NULL DEFAULT '',
+    camera_date_taken INTEGER NOT NULL DEFAULT 0,
+    camera_info_loaded INTEGER NOT NULL DEFAULT 0
 );
 `
 
@@ -88,6 +100,24 @@ func migrate(db *sql.DB) error {
 	if err := addColumnIfMissing(db, "photos", "description", `description TEXT NOT NULL DEFAULT ''`); err != nil {
 		return err
 	}
+	for _, col := range []string{
+		`width INTEGER NOT NULL DEFAULT 0`,
+		`height INTEGER NOT NULL DEFAULT 0`,
+		`camera_make TEXT NOT NULL DEFAULT ''`,
+		`camera_model TEXT NOT NULL DEFAULT ''`,
+		`lens_model TEXT NOT NULL DEFAULT ''`,
+		`aperture TEXT NOT NULL DEFAULT ''`,
+		`shutter_speed TEXT NOT NULL DEFAULT ''`,
+		`iso TEXT NOT NULL DEFAULT ''`,
+		`focal_length TEXT NOT NULL DEFAULT ''`,
+		`camera_date_taken INTEGER NOT NULL DEFAULT 0`,
+		`camera_info_loaded INTEGER NOT NULL DEFAULT 0`,
+	} {
+		name := strings.Fields(col)[0]
+		if err := addColumnIfMissing(db, "photos", name, col); err != nil {
+			return err
+		}
+	}
 	_, err := db.Exec(`UPDATE photos SET date = created_at WHERE date = 0`)
 	return err
 }
@@ -126,9 +156,11 @@ func (s *Store) Close() error {
 
 func scanPhoto(scan func(dest ...any) error) (Photo, error) {
 	var p Photo
-	var createdAt, date int64
+	var createdAt, date, cameraDateTaken int64
+	var cameraInfoLoaded int
 
-	if err := scan(&p.ID, &p.Title, &p.Album, &p.Filename, &p.Path, &createdAt, &p.Rating, &date, &p.Description); err != nil {
+	if err := scan(&p.ID, &p.Title, &p.Album, &p.Filename, &p.Path, &createdAt, &p.Rating, &date, &p.Description,
+		&p.Width, &p.Height, &p.CameraMake, &p.CameraModel, &p.LensModel, &p.Aperture, &p.ShutterSpeed, &p.ISO, &p.FocalLength, &cameraDateTaken, &cameraInfoLoaded); err != nil {
 		return Photo{}, err
 	}
 
@@ -137,13 +169,19 @@ func scanPhoto(scan func(dest ...any) error) (Photo, error) {
 		date = createdAt
 	}
 	p.Date = time.Unix(date, 0)
+	if cameraDateTaken > 0 {
+		p.CameraDateTaken = time.Unix(cameraDateTaken, 0)
+	}
+	p.CameraInfoLoaded = cameraInfoLoaded != 0
 	return p, nil
 }
+
+const photoColumns = `id, title, album, filename, path, created_at, rating, date, description, width, height, camera_make, camera_model, lens_model, aperture, shutter_speed, iso, focal_length, camera_date_taken, camera_info_loaded`
 
 func (s *Store) GetPhoto(ctx context.Context, id int64) (*Photo, error) {
 	p, err := scanPhoto(func(dest ...any) error {
 		return s.db.QueryRowContext(ctx,
-			`SELECT id, title, album, filename, path, created_at, rating, date, description FROM photos WHERE id = ?`, id).
+			`SELECT `+photoColumns+` FROM photos WHERE id = ?`, id).
 			Scan(dest...)
 	})
 
@@ -164,12 +202,22 @@ func (s *Store) AddPhoto(ctx context.Context, p Photo) (*Photo, error) {
 		p.Date = p.CreatedAt
 	}
 
+	var cameraDateTaken int64
+	if !p.CameraDateTaken.IsZero() {
+		cameraDateTaken = p.CameraDateTaken.Unix()
+	}
+	cameraInfoLoaded := 0
+	if p.CameraInfoLoaded {
+		cameraInfoLoaded = 1
+	}
+
 	var createdAt, date int64
 	err := s.db.QueryRowContext(ctx,
-		`INSERT INTO photos (title, album, filename, path, created_at, rating, date, description)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		`INSERT INTO photos (title, album, filename, path, created_at, rating, date, description, width, height, camera_make, camera_model, lens_model, aperture, shutter_speed, iso, focal_length, camera_date_taken, camera_info_loaded)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		 RETURNING id, created_at, date`,
-		p.Title, p.Album, p.Filename, p.Path, p.CreatedAt.Unix(), p.Rating, p.Date.Unix(), p.Description).
+		p.Title, p.Album, p.Filename, p.Path, p.CreatedAt.Unix(), p.Rating, p.Date.Unix(), p.Description,
+		p.Width, p.Height, p.CameraMake, p.CameraModel, p.LensModel, p.Aperture, p.ShutterSpeed, p.ISO, p.FocalLength, cameraDateTaken, cameraInfoLoaded).
 		Scan(&p.ID, &createdAt, &date)
 	if err != nil {
 		return nil, err
@@ -204,9 +252,25 @@ func (s *Store) EditPhoto(ctx context.Context, p Photo) (*Photo, error) {
 	return &p, nil
 }
 
+func (s *Store) UpdatePhotoMetadata(ctx context.Context, p Photo) error {
+	var cameraDateTaken int64
+	if !p.CameraDateTaken.IsZero() {
+		cameraDateTaken = p.CameraDateTaken.Unix()
+	}
+	cameraInfoLoaded := 0
+	if p.CameraInfoLoaded {
+		cameraInfoLoaded = 1
+	}
+
+	_, err := s.db.ExecContext(ctx,
+		`UPDATE photos SET width = ?, height = ?, camera_make = ?, camera_model = ?, lens_model = ?, aperture = ?, shutter_speed = ?, iso = ?, focal_length = ?, camera_date_taken = ?, camera_info_loaded = ? WHERE id = ?`,
+		p.Width, p.Height, p.CameraMake, p.CameraModel, p.LensModel, p.Aperture, p.ShutterSpeed, p.ISO, p.FocalLength, cameraDateTaken, cameraInfoLoaded, p.ID)
+	return err
+}
+
 func (s *Store) ListPhotos(ctx context.Context) ([]Photo, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, title, album, filename, path, created_at, rating, date, description FROM photos ORDER BY id`)
+		`SELECT `+photoColumns+` FROM photos ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}

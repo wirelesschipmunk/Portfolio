@@ -2,7 +2,6 @@ package templates
 
 import (
 	"fmt"
-	"log"
 	"net/url"
 	"strconv"
 	"strings"
@@ -88,17 +87,13 @@ func PhotosGrid(items []database.Photo) g.Node {
 func photoCard(p database.Photo) g.Node {
 	src := "/uploads/" + url.PathEscape(p.Filename)
 	spanClass := "col-span-1"
-	width, height, err := p.GetResolution()
-	if err != nil {
-		log.Printf("photo %q (%s): failed to read resolution: %v", p.Title, p.Filename, err)
-	} else if width > height {
+	width, height, ok := p.Resolution()
+	if ok && width > height {
 		spanClass = "col-span-2"
 	}
 
 	var cameraInfo database.CameraInfo
-	if info, err := p.GetCameraInfo(); err != nil {
-		log.Printf("photo %q (%s): failed to read camera info: %v", p.Title, p.Filename, err)
-	} else {
+	if info, err := p.GetCameraInfo(); err == nil {
 		cameraInfo = info
 	}
 
@@ -142,7 +137,7 @@ func photoCard(p database.Photo) g.Node {
 
 		h.Div(
 			h.Class("relative"),
-			h.Img(h.Class("rounded-4xl w-full p-4 drop-shadow-md"), h.Src(src), h.Alt("")),
+			h.Img(h.Class("rounded-4xl w-full p-4 drop-shadow-md "), g.Attr("loading", "lazy"), g.Attr("decoding", "async"), h.Src(src), h.Alt("")),
 			cameraInfoLeft(cameraInfo),
 			cameraInfoRight(cameraInfo),
 		),

@@ -191,9 +191,9 @@ func RandomVerticalFiveStarPhotos(photos []database.Photo) []database.Photo {
 		if p.Rating != 5 {
 			continue
 		}
-		width, height, err := p.GetResolution()
-		if err != nil {
-			log.Printf("photo %q (%s): failed to read resolution: %v", p.Title, p.Filename, err)
+		width, height, ok := p.Resolution()
+		if !ok {
+			log.Printf("photo %q (%s): failed to read resolution", p.Title, p.Filename)
 			continue
 		}
 		if height > width {
