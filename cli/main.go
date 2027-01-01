@@ -14,8 +14,13 @@ import (
 )
 
 func main() {
+	uploadsDefault := "uploads"
+	if v := os.Getenv("PORTFOLIO_UPLOADS"); v != "" {
+		uploadsDefault = v
+	}
+
 	dbPath := flag.String("db", database.DefaultPath(), "path to the local SQLite database")
-	uploadsDir := flag.String("uploads", "uploads", "path to the local uploads directory")
+	uploadsDir := flag.String("uploads", uploadsDefault, "path to the local uploads directory")
 	serverURL := flag.String("server", os.Getenv("PORTFOLIO_SERVER"), "admin API base URL (enables remote mode)")
 	token := flag.String("token", os.Getenv("PORTFOLIO_ADMIN_TOKEN"), "admin API bearer token (remote mode)")
 	flag.Parse()

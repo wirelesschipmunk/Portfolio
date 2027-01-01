@@ -18,8 +18,13 @@ import (
 var store *database.Store
 
 func main() {
+	uploadsDefault := "uploads"
+	if v := os.Getenv("PORTFOLIO_UPLOADS"); v != "" {
+		uploadsDefault = v
+	}
+
 	dbPath := flag.String("db", database.DefaultPath(), "path to the SQLite database")
-	uploadsDir := flag.String("uploads", "uploads", "path to the uploads directory")
+	uploadsDir := flag.String("uploads", uploadsDefault, "path to the uploads directory")
 	adminToken := flag.String("admin-token", os.Getenv("PORTFOLIO_ADMIN_TOKEN"), "bearer token for the admin API (empty disables it)")
 	flag.Parse()
 
