@@ -13,8 +13,6 @@ import (
 	"github.com/wirelesschipmunk/Portfolio/cli/model"
 )
 
-// test
-
 func main() {
 	uploadsDefault := "uploads"
 	if v := os.Getenv("PORTFOLIO_UPLOADS"); v != "" {
