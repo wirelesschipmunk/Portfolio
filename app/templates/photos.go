@@ -109,6 +109,17 @@ func photoCard(p database.Photo) g.Node {
 		taken = d
 	}
 
+	title := p.Title
+	album := p.Album
+
+	if p.Title == "" {
+		title = "No title"
+	}
+
+	if p.Album == "" {
+		title = "No Album"
+	}
+
 	return h.Div(
 		h.Class("@container w-full relative font-bold outline outline-ctp-mocha-blue text-ctp-mocha-text photo-card p-3.5 animated-gradient rounded-2xl "+spanClass),
 		h.Data("rating", strconv.Itoa(p.Rating)),
@@ -120,12 +131,7 @@ func photoCard(p database.Photo) g.Node {
 			ratingStars(p.Rating),
 		),
 
-		g.If(p.Title != "",
-			h.H1(h.Class("text-base w-1/2 p-1 m-1"), g.Text(p.Title+" / "+p.Album)),
-		),
-		g.If(p.Title == "",
-			h.H1(h.Class("text-base w-1/2 p-1 m-1"), g.Text("No title")),
-		),
+		h.H1(h.Class("text-base w-1/2 p-1 m-1"), g.Text(title+" / "+album)),
 
 		g.If(!taken.IsZero(),
 			h.Span(
