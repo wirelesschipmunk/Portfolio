@@ -24,6 +24,7 @@ func Photos(photos []database.Photo) g.Node {
 				h.Script(h.Src(assetURL("/static/lightbox.js")), h.Defer()),
 				h.Script(h.Src(assetURL("/static/scroll.js")), h.Defer()),
 				h.Script(h.Src(assetURL("/static/sort.js")), h.Defer()),
+				h.Script(h.Src(assetURL("/static/dropdown.js")), h.Defer()),
 			),
 			h.Body(
 				h.Class("animated-gradient min-h-screen font-mono subpixel-antialiased text-ctp-mocha-text"),
@@ -35,7 +36,13 @@ func Photos(photos []database.Photo) g.Node {
 
 				h.Div(
 					h.Class("p-4"),
-					SortControls(),
+
+					h.Div(
+						h.Class("flex items-center justify-center gap-4 my-4"),
+						AlbumControl(),
+						SortControls(),
+					),
+
 					PhotosGrid(photos),
 				),
 			),
@@ -43,9 +50,18 @@ func Photos(photos []database.Photo) g.Node {
 	)
 }
 
+func AlbumControl() g.Node {
+	return h.Div(
+		h.Class("flex items-center justify-center gap-4 my-4"),
+		h.Span(g.Text("album: ")),
+		albumMenu(),
+	)
+}
+
 func SortControls() g.Node {
 	return h.Div(
 		h.Class("flex items-center justify-center gap-4 my-4"),
+		h.Span(g.Text("sort: ")),
 		sortButton("random", "random"),
 		sortButton("rating", "rating"),
 		sortButton("date", "date"),
@@ -69,6 +85,32 @@ func sortButton(sort, label string) g.Node {
 		g.Attr("aria-pressed", pressed),
 		h.Title(title),
 		g.Text(label),
+	)
+}
+
+func albumMenu() g.Node {
+	return h.Div(
+		h.Class("relative"),
+		h.Data("dropdown", ""),
+		h.Button(
+			h.Type("button"),
+			h.ID("more-menu-button"),
+			h.Data("dropdown-button", ""),
+			g.Attr("aria-haspopup", "menu"),
+			g.Attr("aria-expanded", "false"),
+			g.Attr("aria-controls", "more-menu"),
+			h.Class("cursor-pointer text-ctp-mocha-subtext0 hover:text-ctp-mocha-text"),
+			g.Text("more ▾"),
+		),
+		h.Div(
+			h.ID("more-menu"),
+			h.Data("dropdown-menu", ""),
+			g.Attr("role", "menu"),
+			g.Attr("hidden"),
+			h.Class("absolute z-50 left-0 top-full mt-2 min-w-40 rounded-xl p-2 outline outline-ctp-mocha-blue animated-gradient"),
+			h.A(g.Attr("role", "menuitem"), h.Href("/photos"), h.Class("block p-2 hover:text-ctp-mocha-blue"), g.Text("photos")),
+			h.A(g.Attr("role", "menuitem"), h.Href("/about"), h.Class("block p-2 hover:text-ctp-mocha-blue"), g.Text("about")),
+		),
 	)
 }
 
